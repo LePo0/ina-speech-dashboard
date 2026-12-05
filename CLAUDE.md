@@ -7,7 +7,10 @@ Mini-projet portfolio de Vincent, construit en un week-end pour préparer un éc
 Il reproduit la mission en miniature : remplacer un rapport type Power BI par une application web.
 
 Données : « Temps de parole des hommes et des femmes à la télévision et à la radio » (INA, data.gouv.fr,
-Licence Ouverte). 34 chaînes TV, 21 radios, 1995 → février 2019, tranches d'une heure.
+Licence Ouverte). 34 chaînes TV (36 codes : D8 → C+8, ITL → C+N), 21 radios, jusqu'en février 2019.
+Radio depuis 1995 (4 radios publiques) à 2012, TV depuis 2010. Tranches d'une heure échantillonnées
+(4-5 par chaîne et par jour) : TV de 10 h à minuit, radio de 5 h à minuit. Identifiant de chaîne :
+`channel_id`, slug de `channel_name`. Voir « Données » dans le README.
 
 ## Règle n°1 : qui écrit quoi
 

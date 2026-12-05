@@ -9,9 +9,20 @@ Source : « Temps de parole des hommes et des femmes à la télévision et à la
 
 - **Grain** : une ligne = une chaîne × un jour × une tranche d'une heure.
 - **Volume** : 1 078 801 lignes, 12 colonnes.
-- **Période** : 1995-01-01 → 2019-02-28.
-- **Périmètre** : 36 codes de chaînes TV, 21 radios.
-- **Heures couvertes** : de 5 h à 23 h (tranches `hour` de 5 à 23).
+- **Période** : jusqu'au 2019-02-28 pour toutes les chaînes encore actives, mais le début varie :
+  - radio : 1995 pour France Culture, France Info, France Inter et France Musique ; 2000-2012 pour
+    les autres ; les radios privées ont des trous de 3 à 11 mois en 2001-2002 ;
+  - TV : 2010 au plus tôt (2011-2012 pour certaines chaînes).
+- **Périmètre** : 34 chaînes TV (36 codes) et 21 radios. Deux chaînes TV ont changé de code
+  en cours de période : D8 → C+8 (« D8/C8 », 2016-09-05) et ITL → C+N (« I-Télé/CNews »,
+  2017-02-25).
+- **Heures couvertes** : TV de 10 h à minuit (`hour` 10 → 23), radio de 5 h à minuit (`hour` 5 → 23).
+- **Échantillonnage** : toutes les heures ne sont pas mesurées. En moyenne, il y a 4 à 5 tranches
+  par chaîne et par jour (contre 14 possibles en TV et 19 en radio). Il faut agréger des sommes de
+  durées, jamais des moyennes de parts ni des totaux d'heures.
+- **Qualité** : pas de doublon code × date × heure (un seul par nom de chaîne :
+  D8/C8 le 2016-09-05 à 17 h), pas de durée négative ni supérieure à 3 600 s.
+  305 tranches n'ont aucune parole (homme + femme = 0).
 - **Valeurs manquantes** : seule `school_holiday_zones` en contient (58,96 %, jours hors vacances
   scolaires). Toutes les autres colonnes sont complètes.
 
@@ -20,7 +31,7 @@ Source : « Temps de parole des hommes et des femmes à la télévision et à la
 | Colonne                | Type DuckDB | Sens |
 |------------------------|-------------|------|
 | `media_type`           | VARCHAR     | Type de média : `tv` ou `radio`. |
-| `channel_code`         | VARCHAR     | Code court de la chaîne (ex. `CHE`). Clé d'identification de la chaîne. |
+| `channel_code`         | VARCHAR     | Code court de la chaîne (ex. `CHE`). Change quand la chaîne est renommée (D8 → C+8, ITL → C+N) : ce n'est donc pas l'identifiant retenu, voir `channel_id` dans « Décisions prises ». |
 | `channel_name`         | VARCHAR     | Nom lisible de la chaîne (ex. `Chérie FM`). |
 | `is_public_channel`    | BOOLEAN     | `true` si la chaîne relève du service public. |
 | `date`                 | DATE        | Jour de diffusion. |
@@ -35,3 +46,23 @@ Source : « Temps de parole des hommes et des femmes à la télévision et à la
 Les trois durées sont en secondes ; leur somme ne dépasse pas 3 600 s par tranche (le reste
 correspond à ce qui n'est ni parole détectée ni musique). L'indicateur principal du tableau de bord
 est la part de parole féminine : `female_duration / (male_duration + female_duration)`.
+
+### Décisions prises
+
+| Sujet | Décision | Où |
+|-------|----------|----|
+| Tranches sans parole | Gardées. Part calculée avec `NULLIF(dénominateur, 0)` → `null` si le dénominateur vaut 0 | Requêtes de l'API |
+| Chaînes renommées | Une seule chaîne : D8 et C+8 → code `C8`, nom « D8/C8 » ; ITL et C+N → code `ITL`, nom « I-Télé/CNews ». Code d'origine gardé dans `source_codes`, date du changement dans `renamed_on` pour annoter la courbe | `clean`, `build_channels` |
+| Tranche en double (2016-09-05, 17 h) | On garde le code le plus récent | `clean` |
+| Identifiant | `channel_id` = slug de `channel_name` (`d8-c8`, `cherie-fm`) ; le front affiche `channel_name` | `clean` |
+| Grain | Chaîne × mois × heure ; l'année se déduit du mois | `aggregate` |
+| Mesures | Sommes de durées + nombre de tranches, jamais de parts stockées | `aggregate` |
+| `media_type`, `is_public_channel` | Seulement dans `channels` ; l'API fait une jointure sur `channel_id` | `build_channels` |
+| `music_duration` | Écartée : aucun graphique ne l'utilise | README |
+| `week_day`, `civil_holyday`, `school_holiday_zones` | Écartées | README, « Prochaines étapes » |
+| Trous de couverture | Pas de ligne = pas d'échantillon ; courbe coupée côté front | Front |
+
+## Prochaines étapes
+
+- Exploiter `week_day`, `civil_holyday` et `school_holiday_zones` (écartées du Parquet) : part de
+  parole féminine selon le jour de la semaine, les jours fériés et les vacances scolaires.
