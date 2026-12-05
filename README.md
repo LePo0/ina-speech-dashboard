@@ -79,6 +79,10 @@ Schémas dans `api/app/models.py`.
   fichier. Au démarrage, `db.py` copie les Parquet dans un `.duckdb` temporaire, puis le rouvre en
   lecture seule et sans accès externe (`enable_external_access=false`). Aucune écriture ni lecture de
   fichier arbitraire n'est possible, y compris par l'outil `query` du serveur MCP.
+- **Paramètres de l'API** : liste de chaînes en paramètre répété (`?channels=tf1&channels=france-2`,
+  format natif de FastAPI et de `URLSearchParams`), 5 au plus ; années bornées à 1995-2019 et
+  incluses ; `year_from > year_to` → 422. Une chaîne inconnue ou sans mesure est absente de la
+  réponse plutôt qu'en erreur.
 
 ## Prochaines étapes
 
