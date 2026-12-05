@@ -62,6 +62,24 @@ est la part de parole féminine : `female_duration / (male_duration + female_dur
 | `week_day`, `civil_holyday`, `school_holiday_zones` | Écartées | README, « Prochaines étapes » |
 | Trous de couverture | Pas de ligne = pas d'échantillon ; courbe coupée côté front | Front |
 
+## API
+
+| Endpoint | Paramètres | Réponse | Usage |
+|----------|------------|---------|-------|
+| `GET /api/channels` | `media` | `list[Channel]` | Référentiel : nom, média, public/privé, période couverte |
+| `GET /api/timeseries` | `channels` (≤ 5), `year_from`, `year_to` | `list[ChannelSeries]` | Graphique 1 : part de femmes par année |
+| `GET /api/ranking` | `media`, `year` | `list[RankingItem]` | Graphique 2 : classement des chaînes |
+| `GET /api/hourly` | `media`, `year_from`, `year_to` | `list[HourPoint]` | Graphique 3 : part de femmes par heure |
+
+Schémas dans `api/app/models.py`.
+
+## Choix techniques
+
+- **DuckDB en lecture seule sur des Parquet** : `read_only=True` n'existe que pour une base sur
+  fichier. Au démarrage, `db.py` copie les Parquet dans un `.duckdb` temporaire, puis le rouvre en
+  lecture seule et sans accès externe (`enable_external_access=false`). Aucune écriture ni lecture de
+  fichier arbitraire n'est possible, y compris par l'outil `query` du serveur MCP.
+
 ## Prochaines étapes
 
 - Exploiter `week_day`, `civil_holyday` et `school_holiday_zones` (écartées du Parquet) : part de
