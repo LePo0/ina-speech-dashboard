@@ -31,10 +31,10 @@ jobs:
         run: uv sync --locked
 
       - name: Lint
-        run: uv run ruff check . ../scripts
+        run: uv run ruff check . ../scripts ../mcp_server
 
       - name: Format
-        run: uv run ruff format --check . ../scripts
+        run: uv run ruff format --check . ../scripts ../mcp_server
 
       - name: Tests
         run: uv run pytest
