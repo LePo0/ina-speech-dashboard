@@ -66,3 +66,27 @@ jobs:
       # `npm run build` = tsc -b (vérification des types) + vite build
       - name: Types et build
         run: npm run build
+
+  docker:
+    name: Docker (build + démarrage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire et démarrer
+        # --wait : attend que l'API soit « healthy » (HEALTHCHECK du Dockerfile)
+        run: docker compose up --build --detach --wait
+
+      - name: Vérifier le front et l'API à travers nginx
+        run: |
+          curl --fail --silent http://localhost:8080/ | grep -q '<div id="root">'
+          curl --fail --silent http://localhost:8080/api/health | grep -q '"ok"'
+          curl --fail --silent "http://localhost:8080/api/ranking?media=tv&year=2018" | grep -q '"channel_id"'
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs
+
+      - name: Arrêter
+        if: always()
+        run: docker compose down
