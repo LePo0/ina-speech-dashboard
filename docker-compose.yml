@@ -1,0 +1,25 @@
+# Tout en local : docker compose up --build, puis http://localhost:8080
+#   web : nginx (front buildé) sur le port 8080, relaie /api vers le service api
+#   api : FastAPI sur le port 8000 (http://localhost:8000/docs)
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      # Appels directs à l'API depuis le front servi par compose (le proxy nginx n'en a pas besoin).
+      FRONT_ORIGIN: http://localhost:8080
+    read_only: true
+    tmpfs:
+      - /tmp # db.py y écrit le .duckdb temporaire
+
+  web:
+    build: ./web
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
