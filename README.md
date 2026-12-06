@@ -112,6 +112,19 @@ claude mcp add ina-speech -- uv run --project api python mcp_server/server.py
 Exemples de questions : « Quelle radio a la plus forte part de parole des femmes en 2018 ? »,
 « Compare TF1 et France 2 le soir (20 h-22 h) depuis 2010 ».
 
+## Docker
+
+```bash
+docker compose up --build
+```
+
+- Front : http://localhost:8080 (nginx sert le build Vite et relaie `/api` vers l'API)
+- API : http://localhost:8000/docs
+
+L'image de l'API se construit depuis la racine du repo (elle embarque `data/*.parquet`) :
+`docker build -f api/Dockerfile -t ina-speech-api .`. Le port d'écoute vient de `PORT`
+(8000 par défaut), comme l'attendent les hébergeurs de conteneurs.
+
 ## Choix techniques
 
 - **DuckDB en lecture seule sur des Parquet** : `read_only=True` n'existe que pour une base sur
@@ -145,6 +158,12 @@ Exemples de questions : « Quelle radio a la plus forte part de parole des femme
   avec l'API est en lecture seule et sans accès externe, ce qui bloque aussi les `SELECT` piégés
   (`read_csv('/etc/passwd')`, URL). Les refus sont levés en `ToolError`, seule exception dont le SDK
   transmet le message au modèle. SDK `mcp` 2.x : `FastMCP` y est devenu `MCPServer`.
+
+- **Docker** : image de l'API construite depuis la racine (elle a besoin de `api/` et `data/`),
+  dépendances installées par `uv sync --locked --no-dev`, utilisateur non-root, conteneur en
+  `read_only` avec un `tmpfs` sur `/tmp` (où `db.py` crée la base temporaire). nginx sert le front
+  et relaie `/api` : même origine, pas de CORS, `VITE_API_URL` vide. La CI construit les deux
+  images, démarre la stack et interroge l'API à travers nginx.
 
 ## Prochaines étapes
 
