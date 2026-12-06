@@ -89,15 +89,27 @@ h2 {
     grid-template-areas: 'header' 'filters' 'charts' 'footer';
     padding: 1rem;
   }
+
+  /* En une colonne, les filtres sont au-dessus des graphiques : pas de panneau collant. */
+  .filters {
+    position: static;
+    max-height: none;
+  }
 }
 
 /* Filtres */
 
-.filters {
+.filters-column {
   grid-area: filters;
-  align-self: start;
+  min-width: 0;
+}
+
+.filters {
   position: sticky;
   top: 1rem;
+  /* Jamais plus haut que l'écran : défilement interne si la liste des chaînes est longue. */
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
   display: grid;
   gap: 1rem;
   background: var(--card);

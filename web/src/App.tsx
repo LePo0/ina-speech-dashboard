@@ -18,7 +18,11 @@ export default function App() {
         </p>
       </header>
 
-      <FiltersPanel filters={filters} onChange={setFilters} />
+      {/* Colonne de la zone « filters » : borne le panneau collant, qui ne peut plus
+          descendre sous les graphiques ni passer sur le footer. */}
+      <div className="filters-column">
+        <FiltersPanel filters={filters} onChange={setFilters} />
+      </div>
 
       <main className="charts">
         <section className="card">
