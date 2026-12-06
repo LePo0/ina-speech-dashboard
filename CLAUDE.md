@@ -14,11 +14,12 @@ Radio depuis 1995 (4 radios publiques) à 2012, TV depuis 2010. Tranches d'une h
 
 ## Règle n°1 : qui écrit quoi
 
-Ce projet sert aussi d'entraînement. **Vincent écrit lui-même le cœur du code** :
+Vincent écrit lui-même :
 
-- `api/app/queries.py` (toutes les requêtes SQL DuckDB)
-- les endpoints de `api/app/main.py`
 - les objets `option` ECharts dans `web/src/charts/`
+
+(`api/app/queries.py` et `api/app/main.py` ont finalement été écrits avec Claude, à la demande
+de Vincent.)
 
 Pour ces fichiers, Claude **n'écrit pas le code à sa place**. Claude peut : expliquer une notion,
 pointer un bug, relire, poser des questions, proposer une piste en pseudo-code ou en une phrase.
