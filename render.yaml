@@ -1,0 +1,19 @@
+# Blueprint Render : API en conteneur Docker, offre gratuite.
+# Render → New → Blueprint → choisir ce repo.
+services:
+  - type: web
+    name: ina-speech-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    # Contexte = racine du repo : l'image a besoin de api/ et de data/*.parquet.
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # URL du front Cloudflare Pages (ex. https://ina-speech-dashboard.pages.dev),
+      # demandée à la création du blueprint. Render fournit PORT lui-même.
+      - key: FRONT_ORIGIN
+        sync: false
