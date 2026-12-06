@@ -68,17 +68,24 @@ def hourly(
 
 
 def timeseries(
-    cur: duckdb.DuckDBPyConnection, channel_ids: list[str], year_from: int, year_to: int
+    cur: duckdb.DuckDBPyConnection,
+    channel_ids: list[str],
+    year_from: int,
+    year_to: int,
+    granularity: str = "year",
 ) -> list[dict]:
-    """Part de parole féminine par année, pour une ou plusieurs chaînes.
+    """Part de parole féminine par année ou par mois, pour une ou plusieurs chaînes.
 
-    Une série par chaîne ; les années sans mesure sont absentes (courbe coupée côté
+    granularity = "year" (month vaut NULL) ou "month" (month de 1 à 12).
+    Une série par chaîne ; les périodes sans mesure sont absentes (courbe coupée côté
     front), et une chaîne sans aucune mesure sur la période n'apparaît pas.
     """
     result = cur.execute(
         """
         SELECT c.channel_id, c.channel_name, c.renamed_on,
                EXTRACT(year FROM s.month) AS year,
+               -- Par année, month reste NULL : le GROUP BY ne découpe pas l'année.
+               CASE WHEN ? = 'month' THEN EXTRACT(month FROM s.month) END AS month,
                SUM(s.female_duration)
                    / NULLIF(SUM(s.male_duration + s.female_duration), 0)
                    AS female_share,
@@ -86,10 +93,11 @@ def timeseries(
         FROM channels c
         JOIN speech_agg s ON c.channel_id = s.channel_id
         WHERE c.channel_id = ANY(?) AND EXTRACT(year FROM s.month) BETWEEN ? AND ?
-        GROUP BY c.channel_id, c.channel_name, c.renamed_on, year
-        ORDER BY channel_id, year
+        -- Positions plutôt que noms : l'alias month masquerait la colonne s.month.
+        GROUP BY 1, 2, 3, 4, 5
+        ORDER BY 1, 4, 5
         """,
-        (channel_ids, year_from, year_to),
+        (granularity, channel_ids, year_from, year_to),
     ).fetchall()
 
     dict_rows = {}
@@ -102,6 +110,11 @@ def timeseries(
                 "points": [],
             }
         dict_rows[row[0]]["points"].append(
-            {"year": row[3], "female_share": row[4], "n_slots": row[5]}
+            {
+                "year": row[3],
+                "month": row[4],
+                "female_share": row[5],
+                "n_slots": row[6],
+            }
         )
     return list(dict_rows.values())

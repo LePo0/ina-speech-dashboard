@@ -43,11 +43,16 @@ class Channel(ApiModel):
     )
 
 
-# GET /api/timeseries : graphique 1, courbes par année
+# GET /api/timeseries : graphique 1, courbes par année ou par mois
+
+Granularity = Literal["year", "month"]
 
 
-class YearPoint(ApiModel):
+class TimePoint(ApiModel):
     year: int = Field(ge=1995, le=2019)
+    month: int | None = Field(
+        default=None, ge=1, le=12, description="1 à 12 par mois, null par année"
+    )
     female_share: float | None = FemaleShare
     n_slots: int = NSlots
 
@@ -56,8 +61,8 @@ class ChannelSeries(ApiModel):
     channel_id: str
     channel_name: str
     renamed_on: date | None = None
-    points: list[YearPoint] = Field(
-        description="Années sans mesure absentes : la courbe est coupée côté front"
+    points: list[TimePoint] = Field(
+        description="Périodes sans mesure absentes : la courbe est coupée côté front"
     )
 
 

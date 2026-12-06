@@ -15,7 +15,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import queries
 from .db import close_db, get_cursor, open_db
-from .models import Channel, ChannelSeries, HourPoint, MediaType, RankingItem
+from .models import (
+    Channel,
+    ChannelSeries,
+    Granularity,
+    HourPoint,
+    MediaType,
+    RankingItem,
+)
 
 YEAR_MIN, YEAR_MAX = 1995, 2019
 MAX_CHANNELS = 5
@@ -80,14 +87,17 @@ def timeseries(
     ],
     year_from: YearFrom = YEAR_MIN,
     year_to: YearTo = YEAR_MAX,
+    granularity: Annotated[
+        Granularity, Query(description="year (par défaut) ou month")
+    ] = "year",
 ) -> list[dict]:
-    """Part de parole féminine par année, une série par chaîne (5 au plus).
+    """Part de parole féminine par année ou par mois, une série par chaîne (5 au plus).
 
     Les chaînes inconnues ou sans mesure sur la période sont absentes de la réponse.
     """
     check_period(year_from, year_to)
     unique_ids = list(dict.fromkeys(channels))  # dédoublonne en gardant l'ordre
-    return queries.timeseries(cur, unique_ids, year_from, year_to)
+    return queries.timeseries(cur, unique_ids, year_from, year_to, granularity)
 
 
 @router.get("/ranking", response_model=list[RankingItem])

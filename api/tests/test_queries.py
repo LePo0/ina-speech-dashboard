@@ -12,7 +12,7 @@ import pytest
 from pydantic import BaseModel
 
 from app import queries
-from app.models import Channel, ChannelSeries, HourPoint, RankingItem, YearPoint
+from app.models import Channel, ChannelSeries, HourPoint, RankingItem, TimePoint
 
 
 def assert_matches_model(row: dict, model: type[BaseModel]) -> None:
@@ -168,7 +168,7 @@ def test_timeseries_champs_du_modele(cur: duckdb.DuckDBPyConnection) -> None:
     for s in series:
         assert set(s) == set(ChannelSeries.model_fields)
         for point in s["points"]:
-            assert_matches_model(point, YearPoint)
+            assert_matches_model(point, TimePoint)
         ChannelSeries.model_validate(s)
 
 
@@ -180,3 +180,30 @@ def test_timeseries_bornes_incluses(cur: duckdb.DuckDBPyConnection) -> None:
 def test_timeseries_chaine_sans_donnees_absente(cur: duckdb.DuckDBPyConnection) -> None:
     assert queries.timeseries(cur, ["tf1"], 2011, 2017) == []
     assert queries.timeseries(cur, ["chaine-inconnue"], 1995, 2019) == []
+
+
+def test_timeseries_par_annee_month_vaut_none(cur: duckdb.DuckDBPyConnection) -> None:
+    series = queries.timeseries(cur, ["tf1"], 2010, 2018)
+    assert all(p["month"] is None for p in series[0]["points"])
+
+
+def test_timeseries_par_mois(cur: duckdb.DuckDBPyConnection) -> None:
+    series = queries.timeseries(cur, ["tf1"], 2018, 2018, "month")
+    points = series[0]["points"]
+    # janvier : 100 / (300 + 100) ; juin, toutes heures : 250 / (150 + 250)
+    assert [(p["year"], p["month"]) for p in points] == [(2018, 1), (2018, 6)]
+    assert [p["female_share"] for p in points] == pytest.approx([0.25, 0.625])
+    assert [p["n_slots"] for p in points] == [2, 3]
+    for point in points:
+        assert_matches_model(point, TimePoint)
+
+
+def test_timeseries_par_mois_tranche_sans_parole(
+    cur: duckdb.DuckDBPyConnection,
+) -> None:
+    """France Musique, avril 2006 : 5 h sans parole + 9 h (0,75) -> 300 / 400 sur le mois."""
+    points = queries.timeseries(cur, ["france-musique"], 2006, 2006, "month")[0][
+        "points"
+    ]
+    assert [(p["month"], p["n_slots"]) for p in points] == [(4, 6)]
+    assert points[0]["female_share"] == pytest.approx(0.75)

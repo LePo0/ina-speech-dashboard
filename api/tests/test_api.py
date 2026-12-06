@@ -83,6 +83,19 @@ def test_timeseries(client: TestClient) -> None:
     assert series["d8-c8"]["renamed_on"] == "2016-09-05"
 
 
+def test_timeseries_par_mois(client: TestClient) -> None:
+    params = {
+        "channels": "tf1",
+        "year_from": 2018,
+        "year_to": 2018,
+        "granularity": "month",
+    }
+    response = client.get("/api/timeseries", params=params)
+    assert response.status_code == 200
+    points = response.json()[0]["points"]
+    assert [(p["year"], p["month"]) for p in points] == [(2018, 1), (2018, 6)]
+
+
 def test_timeseries_doublons_et_chaine_inconnue(client: TestClient) -> None:
     response = client.get(
         "/api/timeseries", params={"channels": ["tf1", "tf1", "inconnue"]}
@@ -107,6 +120,7 @@ def test_timeseries_doublons_et_chaine_inconnue(client: TestClient) -> None:
         ("/api/timeseries", {}),  # au moins une chaîne
         ("/api/timeseries", {"channels": ["a", "b", "c", "d", "e", "f"]}),
         ("/api/timeseries", {"channels": "tf1", "year_from": 2019, "year_to": 2010}),
+        ("/api/timeseries", {"channels": "tf1", "granularity": "week"}),
     ],
 )
 def test_parametres_invalides(client: TestClient, path: str, params: dict) -> None:
