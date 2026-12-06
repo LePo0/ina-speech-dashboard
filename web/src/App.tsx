@@ -1,122 +1,64 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { HourlyChart } from './charts/HourlyChart'
+import { RankingChart } from './charts/RankingChart'
+import { TimeseriesChart } from './charts/TimeseriesChart'
+import { FiltersPanel } from './components/FiltersPanel'
+import { useFilters } from './filters/useFilters'
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [filters, setFilters] = useFilters()
+  const mediaLabel = filters.media === 'tv' ? 'télévision' : 'radio'
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="layout">
+      <header className="header">
+        <h1>Temps de parole des femmes à la {mediaLabel}</h1>
+        <p className="subtitle">
+          Part du temps de parole des femmes dans le temps de parole total, mesurée par l'INA sur
+          des tranches d'une heure échantillonnées.
+        </p>
+      </header>
 
-      <div className="ticks"></div>
+      {/* Colonne de la zone « filters » : borne le panneau collant, qui ne peut plus
+          descendre sous les graphiques ni passer sur le footer. */}
+      <div className="filters-column">
+        <FiltersPanel filters={filters} onChange={setFilters} />
+      </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <main className="charts">
+        <section className="card">
+          <h2>
+            Évolution par {filters.granularity === 'month' ? 'mois' : 'année'} ({filters.yearFrom}-
+            {filters.yearTo})
+          </h2>
+          <TimeseriesChart
+            channels={filters.channels}
+            yearFrom={filters.yearFrom}
+            yearTo={filters.yearTo}
+            granularity={filters.granularity}
+          />
+        </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        <section className="card">
+          <h2>Classement des chaînes en {filters.year}</h2>
+          <RankingChart media={filters.media} year={filters.year} />
+        </section>
+
+        <section className="card">
+          <h2>
+            Selon l'heure de la journée ({filters.yearFrom}-{filters.yearTo})
+          </h2>
+          <HourlyChart
+            media={filters.media}
+            yearFrom={filters.yearFrom}
+            yearTo={filters.yearTo}
+          />
+        </section>
+      </main>
+
+      <footer className="footer">
+        Source : INA, « Temps de parole des hommes et des femmes à la télévision et à la radio »,
+        data.gouv.fr, Licence Ouverte. Données de 1995 (radio) ou 2010 (TV) à février 2019.
+      </footer>
+    </div>
   )
 }
-
-export default App

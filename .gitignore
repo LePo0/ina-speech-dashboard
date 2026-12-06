@@ -1,0 +1,29 @@
+# Données brutes (trop lourdes, téléchargeables)
+data/raw/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+
+# Secrets et environnement
+.env
+.env.*
+!.env.example
+
+# Éditeur / système
+.vscode/*
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# DuckDB (bases locales éventuelles)
+*.duckdb
+*.duckdb.wal

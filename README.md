@@ -1,0 +1,124 @@
+# ina-speech-dashboard
+
+## Données
+
+Source : « Temps de parole des hommes et des femmes à la télévision et à la radio »
+(INA, data.gouv.fr, Licence Ouverte). Fichier brut : `data/raw/speech.csv` (ignoré par git).
+
+### Structure
+
+- **Grain** : une ligne = une chaîne × un jour × une tranche d'une heure.
+- **Volume** : 1 078 801 lignes, 12 colonnes.
+- **Période** : jusqu'au 2019-02-28 pour toutes les chaînes encore actives, mais le début varie :
+  - radio : 1995 pour France Culture, France Info, France Inter et France Musique ; 2000-2012 pour
+    les autres ; les radios privées ont des trous de 3 à 11 mois en 2001-2002 ;
+  - TV : 2010 au plus tôt (2011-2012 pour certaines chaînes).
+- **Périmètre** : 34 chaînes TV (36 codes) et 21 radios. Deux chaînes TV ont changé de code
+  en cours de période : D8 → C+8 (« D8/C8 », 2016-09-05) et ITL → C+N (« I-Télé/CNews »,
+  2017-02-25).
+- **Heures couvertes** : TV de 10 h à minuit (`hour` 10 → 23), radio de 5 h à minuit (`hour` 5 → 23).
+- **Échantillonnage** : toutes les heures ne sont pas mesurées. En moyenne, il y a 4 à 5 tranches
+  par chaîne et par jour (contre 14 possibles en TV et 19 en radio). Il faut agréger des sommes de
+  durées, jamais des moyennes de parts ni des totaux d'heures.
+- **Qualité** : pas de doublon code × date × heure (un seul par nom de chaîne :
+  D8/C8 le 2016-09-05 à 17 h), pas de durée négative ni supérieure à 3 600 s.
+  305 tranches n'ont aucune parole (homme + femme = 0).
+- **Valeurs manquantes** : seule `school_holiday_zones` en contient (58,96 %, jours hors vacances
+  scolaires). Toutes les autres colonnes sont complètes.
+
+### Colonnes
+
+| Colonne                | Type DuckDB | Sens |
+|------------------------|-------------|------|
+| `media_type`           | VARCHAR     | Type de média : `tv` ou `radio`. |
+| `channel_code`         | VARCHAR     | Code court de la chaîne (ex. `CHE`). Change quand la chaîne est renommée (D8 → C+8, ITL → C+N) : ce n'est donc pas l'identifiant retenu, voir `channel_id` dans « Décisions prises ». |
+| `channel_name`         | VARCHAR     | Nom lisible de la chaîne (ex. `Chérie FM`). |
+| `is_public_channel`    | BOOLEAN     | `true` si la chaîne relève du service public. |
+| `date`                 | DATE        | Jour de diffusion. |
+| `week_day`             | VARCHAR     | Jour de la semaine, en anglais (`Monday` … `Sunday`). |
+| `school_holiday_zones` | VARCHAR     | Zones scolaires (A, B, C) en vacances ce jour-là, concaténées : `A`, `AB`, `ABC`, `AC`, `B`, `BC`, `C`. `NULL` hors vacances. |
+| `civil_holyday`        | BOOLEAN     | `true` si le jour est férié (orthographe d'origine conservée). |
+| `hour`                 | BIGINT      | Début de la tranche horaire (5 = 5 h–6 h, … 23 = 23 h–minuit). |
+| `male_duration`        | DOUBLE      | Temps de parole des hommes dans la tranche, en secondes. |
+| `female_duration`      | DOUBLE      | Temps de parole des femmes dans la tranche, en secondes. |
+| `music_duration`       | DOUBLE      | Temps de musique dans la tranche, en secondes. |
+
+Les trois durées sont en secondes ; leur somme ne dépasse pas 3 600 s par tranche (le reste
+correspond à ce qui n'est ni parole détectée ni musique). L'indicateur principal du tableau de bord
+est la part de parole féminine : `female_duration / (male_duration + female_duration)`.
+
+### Décisions prises
+
+| Sujet | Décision | Où |
+|-------|----------|----|
+| Tranches sans parole | Gardées. Part calculée avec `NULLIF(dénominateur, 0)` → `null` si le dénominateur vaut 0 | Requêtes de l'API |
+| Chaînes renommées | Une seule chaîne : D8 et C+8 → code `C8`, nom « D8/C8 » ; ITL et C+N → code `ITL`, nom « I-Télé/CNews ». Code d'origine gardé dans `source_codes`, date du changement dans `renamed_on` pour annoter la courbe | `clean`, `build_channels` |
+| Tranche en double (2016-09-05, 17 h) | On garde le code le plus récent | `clean` |
+| Identifiant | `channel_id` = slug de `channel_name` (`d8-c8`, `cherie-fm`) ; le front affiche `channel_name` | `clean` |
+| Grain | Chaîne × mois × heure ; l'année se déduit du mois | `aggregate` |
+| Mesures | Sommes de durées + nombre de tranches, jamais de parts stockées | `aggregate` |
+| `media_type`, `is_public_channel` | Seulement dans `channels` ; l'API fait une jointure sur `channel_id` | `build_channels` |
+| `music_duration` | Écartée : aucun graphique ne l'utilise | README |
+| `week_day`, `civil_holyday`, `school_holiday_zones` | Écartées | README, « Prochaines étapes » |
+| Trous de couverture | Pas de ligne = pas d'échantillon ; courbe coupée côté front | Front |
+
+## API
+
+| Endpoint | Paramètres | Réponse | Usage |
+|----------|------------|---------|-------|
+| `GET /api/channels` | `media` | `list[Channel]` | Référentiel : nom, média, public/privé, période couverte |
+| `GET /api/timeseries` | `channels` (≤ 5), `year_from`, `year_to`, `granularity` (`year` ou `month`) | `list[ChannelSeries]` | Graphique 1 : part de femmes par année ou par mois |
+| `GET /api/ranking` | `media`, `year` | `list[RankingItem]` | Graphique 2 : classement des chaînes |
+| `GET /api/hourly` | `media`, `year_from`, `year_to` | `list[HourPoint]` | Graphique 3 : part de femmes par heure |
+
+Schémas dans `api/app/models.py`.
+
+## Front
+
+Une page, trois graphiques, filtres à gauche. Lancer l'API (`uv run fastapi dev app/main.py`
+depuis `api/`) puis le front (`npm run dev` depuis `web/`) : Vite relaie `/api` vers le port 8000.
+
+```
+web/src/api/          types (miroir de models.py), client fetch, hooks TanStack Query
+web/src/filters/      filtres <-> query string (urlState.ts), hook useFilters
+web/src/components/   FiltersPanel, ChartState (chargement / erreur / aucune donnée)
+web/src/charts/       un composant par graphique ; options ECharts dans options.ts
+```
+
+Exemple de lien partageable :
+`/?media=tv&year=2018&year_from=2010&year_to=2019&granularity=year&channels=tf1&channels=france-2`
+
+Pour voir une courbe coupée : radio, par mois, 2001-2002, RFM ou RTL 2 (11 mois sans mesure).
+
+## Choix techniques
+
+- **DuckDB en lecture seule sur des Parquet** : `read_only=True` n'existe que pour une base sur
+  fichier. Au démarrage, `db.py` copie les Parquet dans un `.duckdb` temporaire, puis le rouvre en
+  lecture seule et sans accès externe (`enable_external_access=false`). Aucune écriture ni lecture de
+  fichier arbitraire n'est possible, y compris par l'outil `query` du serveur MCP.
+- **Paramètres de l'API** : liste de chaînes en paramètre répété (`?channels=tf1&channels=france-2`,
+  format natif de FastAPI et de `URLSearchParams`), 5 au plus ; années bornées à 1995-2019 et
+  incluses ; `year_from > year_to` → 422. Une chaîne inconnue ou sans mesure est absente de la
+  réponse plutôt qu'en erreur.
+- **Filtres dans l'URL sans routeur** : une seule page, donc pas de React Router. `useFilters` lit
+  `location.search` avec `useSyncExternalStore` et écrit avec `history.pushState` (le bouton
+  « précédent » annule un changement de filtre). Mêmes noms de paramètres que l'API ; toute valeur
+  invalide d'un lien est remplacée par le défaut.
+- **TanStack Query** : `staleTime: Infinity` (données figées en 2019) et `keepPreviousData` : au
+  changement de filtre, l'ancien graphique reste affiché, atténué, jusqu'à l'arrivée des nouvelles
+  données.
+- **ECharts à la carte** : `echarts/core` + les seuls modules utilisés (line, bar, grid, legend,
+  tooltip, title, markLine). Bundle de 840 Ko (276 Ko gzip) au lieu de 1,4 Mo avec l'import complet.
+- **API en dev par proxy Vite** : même origine, donc pas de CORS en local ; en production,
+  `VITE_API_URL` pointe vers l'API et `FRONT_ORIGIN` côté API autorise le front.
+
+- **Évolution mensuelle sur demande** : sélecteur « Par année / Par mois » plutôt qu'un basculement
+  automatique selon la période, pour que le graphique garde le même sens. Au grain annuel, aucune
+  chaîne n'a d'année entièrement manquante ; le grain mensuel montre les trous (radios privées en
+  2001-2002) et les démarrages. Un mois repose parfois sur peu de tranches : sous 5 tranches, le
+  point est affiché en pâle et signalé « estimation fragile » dans le tooltip.
+
+## Prochaines étapes
+
+- Exploiter `week_day`, `civil_holyday` et `school_holiday_zones` (écartées du Parquet) : part de
+  parole féminine selon le jour de la semaine, les jours fériés et les vacances scolaires.

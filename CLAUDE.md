@@ -7,15 +7,19 @@ Mini-projet portfolio de Vincent, construit en un week-end pour préparer un éc
 Il reproduit la mission en miniature : remplacer un rapport type Power BI par une application web.
 
 Données : « Temps de parole des hommes et des femmes à la télévision et à la radio » (INA, data.gouv.fr,
-Licence Ouverte). 34 chaînes TV, 21 radios, 1995 → février 2019, tranches d'une heure.
+Licence Ouverte). 34 chaînes TV (36 codes : D8 → C+8, ITL → C+N), 21 radios, jusqu'en février 2019.
+Radio depuis 1995 (4 radios publiques) à 2012, TV depuis 2010. Tranches d'une heure échantillonnées
+(4-5 par chaîne et par jour) : TV de 10 h à minuit, radio de 5 h à minuit. Identifiant de chaîne :
+`channel_id`, slug de `channel_name`. Voir « Données » dans le README.
 
-## Règle n°1 : qui écrit quoi
+<!-- ## Règle n°1 : qui écrit quoi
 
-Ce projet sert aussi d'entraînement. **Vincent écrit lui-même le cœur du code** :
+Vincent écrit lui-même :
 
-- `api/app/queries.py` (toutes les requêtes SQL DuckDB)
-- les endpoints de `api/app/main.py`
 - les objets `option` ECharts dans `web/src/charts/`
+
+(`api/app/queries.py` et `api/app/main.py` ont finalement été écrits avec Claude, à la demande
+de Vincent.)
 
 Pour ces fichiers, Claude **n'écrit pas le code à sa place**. Claude peut : expliquer une notion,
 pointer un bug, relire, poser des questions, proposer une piste en pseudo-code ou en une phrase.
@@ -23,7 +27,7 @@ pointer un bug, relire, poser des questions, proposer une piste en pseudo-code o
 Claude peut écrire directement : configuration, boilerplate, CI, Dockerfile, docker-compose,
 tests (à partir d'un comportement décrit par Vincent), README, styles, serveur MCP.
 
-En cas de doute sur la catégorie d'un fichier : demander avant d'écrire.
+En cas de doute sur la catégorie d'un fichier : demander avant d'écrire. -->
 
 ## Stack
 
