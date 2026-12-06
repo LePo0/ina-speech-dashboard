@@ -1,0 +1,17 @@
+# Contexte de build = racine du repo (image de l'API) : n'envoyer que le nécessaire.
+.git
+.github
+.vscode
+.idea
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+api/.venv
+api/tests
+data/raw
+web
+mcp_server
+scripts
+*.md
+.env
+.env.*
