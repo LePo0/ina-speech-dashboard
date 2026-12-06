@@ -12,7 +12,7 @@ Radio depuis 1995 (4 radios publiques) à 2012, TV depuis 2010. Tranches d'une h
 (4-5 par chaîne et par jour) : TV de 10 h à minuit, radio de 5 h à minuit. Identifiant de chaîne :
 `channel_id`, slug de `channel_name`. Voir « Données » dans le README.
 
-## Règle n°1 : qui écrit quoi
+<!-- ## Règle n°1 : qui écrit quoi
 
 Vincent écrit lui-même :
 
@@ -27,7 +27,7 @@ pointer un bug, relire, poser des questions, proposer une piste en pseudo-code o
 Claude peut écrire directement : configuration, boilerplate, CI, Dockerfile, docker-compose,
 tests (à partir d'un comportement décrit par Vincent), README, styles, serveur MCP.
 
-En cas de doute sur la catégorie d'un fichier : demander avant d'écrire.
+En cas de doute sur la catégorie d'un fichier : demander avant d'écrire. -->
 
 ## Stack
 

@@ -67,11 +67,28 @@ est la part de parole féminine : `female_duration / (male_duration + female_dur
 | Endpoint | Paramètres | Réponse | Usage |
 |----------|------------|---------|-------|
 | `GET /api/channels` | `media` | `list[Channel]` | Référentiel : nom, média, public/privé, période couverte |
-| `GET /api/timeseries` | `channels` (≤ 5), `year_from`, `year_to` | `list[ChannelSeries]` | Graphique 1 : part de femmes par année |
+| `GET /api/timeseries` | `channels` (≤ 5), `year_from`, `year_to`, `granularity` (`year` ou `month`) | `list[ChannelSeries]` | Graphique 1 : part de femmes par année ou par mois |
 | `GET /api/ranking` | `media`, `year` | `list[RankingItem]` | Graphique 2 : classement des chaînes |
 | `GET /api/hourly` | `media`, `year_from`, `year_to` | `list[HourPoint]` | Graphique 3 : part de femmes par heure |
 
 Schémas dans `api/app/models.py`.
+
+## Front
+
+Une page, trois graphiques, filtres à gauche. Lancer l'API (`uv run fastapi dev app/main.py`
+depuis `api/`) puis le front (`npm run dev` depuis `web/`) : Vite relaie `/api` vers le port 8000.
+
+```
+web/src/api/          types (miroir de models.py), client fetch, hooks TanStack Query
+web/src/filters/      filtres <-> query string (urlState.ts), hook useFilters
+web/src/components/   FiltersPanel, ChartState (chargement / erreur / aucune donnée)
+web/src/charts/       un composant par graphique ; options ECharts dans options.ts
+```
+
+Exemple de lien partageable :
+`/?media=tv&year=2018&year_from=2010&year_to=2019&granularity=year&channels=tf1&channels=france-2`
+
+Pour voir une courbe coupée : radio, par mois, 2001-2002, RFM ou RTL 2 (11 mois sans mesure).
 
 ## Choix techniques
 
@@ -83,6 +100,23 @@ Schémas dans `api/app/models.py`.
   format natif de FastAPI et de `URLSearchParams`), 5 au plus ; années bornées à 1995-2019 et
   incluses ; `year_from > year_to` → 422. Une chaîne inconnue ou sans mesure est absente de la
   réponse plutôt qu'en erreur.
+- **Filtres dans l'URL sans routeur** : une seule page, donc pas de React Router. `useFilters` lit
+  `location.search` avec `useSyncExternalStore` et écrit avec `history.pushState` (le bouton
+  « précédent » annule un changement de filtre). Mêmes noms de paramètres que l'API ; toute valeur
+  invalide d'un lien est remplacée par le défaut.
+- **TanStack Query** : `staleTime: Infinity` (données figées en 2019) et `keepPreviousData` : au
+  changement de filtre, l'ancien graphique reste affiché, atténué, jusqu'à l'arrivée des nouvelles
+  données.
+- **ECharts à la carte** : `echarts/core` + les seuls modules utilisés (line, bar, grid, legend,
+  tooltip, title, markLine). Bundle de 840 Ko (276 Ko gzip) au lieu de 1,4 Mo avec l'import complet.
+- **API en dev par proxy Vite** : même origine, donc pas de CORS en local ; en production,
+  `VITE_API_URL` pointe vers l'API et `FRONT_ORIGIN` côté API autorise le front.
+
+- **Évolution mensuelle sur demande** : sélecteur « Par année / Par mois » plutôt qu'un basculement
+  automatique selon la période, pour que le graphique garde le même sens. Au grain annuel, aucune
+  chaîne n'a d'année entièrement manquante ; le grain mensuel montre les trous (radios privées en
+  2001-2002) et les démarrages. Un mois repose parfois sur peu de tranches : sous 5 tranches, le
+  point est affiché en pâle et signalé « estimation fragile » dans le tooltip.
 
 ## Prochaines étapes
 
