@@ -1,5 +1,11 @@
 # ina-speech-dashboard
 
+Tableau de bord du temps de parole des femmes et des hommes à la télévision et à la radio
+(données INA, 1995-2019) : une application web React + FastAPI qui remplace un rapport type Power BI.
+
+**Démo : https://ina-speech-dashboard.vincent-angoulvant.fr** (API sur l'offre gratuite de Render :
+le premier chargement après une période d'inactivité prend 30 à 60 secondes.)
+
 ## Données
 
 Source : « Temps de parole des hommes et des femmes à la télévision et à la radio »
