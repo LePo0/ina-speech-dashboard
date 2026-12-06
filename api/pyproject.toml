@@ -18,7 +18,7 @@ package = false
 link-mode = "copy"
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = [".", ".."]
 
 [dependency-groups]
 dev = [

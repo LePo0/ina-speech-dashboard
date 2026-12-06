@@ -34,7 +34,8 @@ En cas de doute sur la catégorie d'un fichier : demander avant d'écrire. -->
 - **API** : Python 3.12, FastAPI, DuckDB, Pydantic v2, pytest, ruff, gestion des dépendances avec `uv`
 - **Front** : Vite, React, TypeScript, ECharts (`echarts-for-react`), TanStack Query, vitest, eslint
 - **Données** : CSV brut → Parquet agrégé via `scripts/build_data.py`
-- **MCP** : SDK Python `mcp` (`FastMCP`, transport stdio), lecture seule
+- **MCP** : SDK Python `mcp` 2.x (`MCPServer`, ex-`FastMCP`, transport stdio), lecture seule ;
+  refus levés en `ToolError` (seule exception dont le message parvient au modèle)
 - **CI/CD** : GitHub Actions ; front sur Cloudflare, API en conteneur Docker
 
 ## Structure
@@ -49,6 +50,7 @@ web/src/api/           client HTTP + types alignés sur les modèles Pydantic
 web/src/charts/        un composant par graphique
 web/src/components/    filtres, états (chargement, erreur, vide)
 mcp_server/server.py   outils describe_schema, list_channels, query
+.mcp.json              déclaration du serveur MCP pour Claude Code (approuvée à l'ouverture)
 scripts/build_data.py  CSV → data/speech_agg.parquet
 data/raw/              CSV bruts (ignorés par git)
 ```
@@ -73,7 +75,7 @@ npm run build
 # Tout en local
 docker compose up --build
 
-# MCP
+# MCP : déclaré dans .mcp.json (rien à lancer) ; sinon, avec la CLI claude installée :
 claude mcp add ina-speech -- uv run --project api python mcp_server/server.py
 ```
 

@@ -90,6 +90,28 @@ Exemple de lien partageable :
 
 Pour voir une courbe coupée : radio, par mois, 2001-2002, RFM ou RTL 2 (11 mois sans mesure).
 
+## Serveur MCP
+
+Serveur [MCP](https://modelcontextprotocol.io) en lecture seule : interroger les données depuis
+Claude (ou tout client MCP) en langage naturel.
+
+Le serveur est déclaré dans [`.mcp.json`](.mcp.json) à la racine : Claude Code (CLI ou extension
+VS Code) le propose à l'ouverture du projet, il suffit d'approuver. Sans ce fichier, avec la CLI
+`claude` installée, depuis la racine du repo :
+
+```bash
+claude mcp add ina-speech -- uv run --project api python mcp_server/server.py
+```
+
+| Outil | Rôle |
+|-------|------|
+| `describe_schema` | Tables, colonnes, types, sens, et règles de calcul (sommes, `NULLIF`, couverture) |
+| `list_channels` | Référentiel des chaînes (réutilise `queries.list_channels`), par média ou tous |
+| `query` | Une requête `SELECT` libre, 200 lignes au plus, avec indication de troncature |
+
+Exemples de questions : « Quelle radio a la plus forte part de parole des femmes en 2018 ? »,
+« Compare TF1 et France 2 le soir (20 h-22 h) depuis 2010 ».
+
 ## Choix techniques
 
 - **DuckDB en lecture seule sur des Parquet** : `read_only=True` n'existe que pour une base sur
@@ -117,6 +139,12 @@ Pour voir une courbe coupée : radio, par mois, 2001-2002, RFM ou RTL 2 (11 mois
   chaîne n'a d'année entièrement manquante ; le grain mensuel montre les trous (radios privées en
   2001-2002) et les démarrages. Un mois repose parfois sur peu de tranches : sous 5 tranches, le
   point est affiché en pâle et signalé « estimation fragile » dans le tooltip.
+
+- **MCP en deux couches de sécurité** : `query` n'accepte qu'une instruction, de type `SELECT`
+  (`extract_statements` de DuckDB, qui repère aussi `SELECT 1; DROP …`) ; et la connexion partagée
+  avec l'API est en lecture seule et sans accès externe, ce qui bloque aussi les `SELECT` piégés
+  (`read_csv('/etc/passwd')`, URL). Les refus sont levés en `ToolError`, seule exception dont le SDK
+  transmet le message au modèle. SDK `mcp` 2.x : `FastMCP` y est devenu `MCPServer`.
 
 ## Prochaines étapes
 

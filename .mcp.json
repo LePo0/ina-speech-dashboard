@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ina-speech": {
+      "command": "uv",
+      "args": ["run", "--project", "api", "python", "mcp_server/server.py"]
+    }
+  }
+}
