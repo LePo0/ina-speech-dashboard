@@ -125,6 +125,24 @@ L'image de l'API se construit depuis la racine du repo (elle embarque `data/*.pa
 `docker build -f api/Dockerfile -t ina-speech-api .`. Le port d'écoute vient de `PORT`
 (8000 par défaut), comme l'attendent les hébergeurs de conteneurs.
 
+## Déploiement
+
+Deux hébergeurs gratuits, sans carte bancaire : l'API sur Render (conteneur Docker), le front sur
+Cloudflare Pages (fichiers statiques). Les deux redéploient à chaque push sur `main`.
+
+1. **API sur Render** : New → Blueprint → ce repo. Render lit [`render.yaml`](render.yaml) et
+   demande `FRONT_ORIGIN` (l'URL Pages de l'étape 2, par exemple
+   `https://ina-speech-dashboard.pages.dev`, sans `/` final). L'API répond sur
+   `https://<service>.onrender.com/api/health`.
+2. **Front sur Cloudflare Pages** : Workers & Pages → Create → Pages → Connect to Git → ce repo.
+   - Framework preset : Vite ; Root directory : `web` ; Build command : `npm run build` ;
+     Build output : `dist`
+   - Variables : `VITE_API_URL` = URL Render (sans `/` final), `NODE_VERSION` = `22`
+3. Si l'URL Pages diffère de celle saisie à l'étape 1, corriger `FRONT_ORIGIN` sur Render.
+
+L'offre gratuite de Render met le service en veille après 15 minutes sans requête : le premier
+appel suivant prend 30 à 60 secondes, le temps de redémarrer le conteneur.
+
 ## Choix techniques
 
 - **DuckDB en lecture seule sur des Parquet** : `read_only=True` n'existe que pour une base sur
@@ -164,6 +182,11 @@ L'image de l'API se construit depuis la racine du repo (elle embarque `data/*.pa
   `read_only` avec un `tmpfs` sur `/tmp` (où `db.py` crée la base temporaire). nginx sert le front
   et relaie `/api` : même origine, pas de CORS, `VITE_API_URL` vide. La CI construit les deux
   images, démarre la stack et interroge l'API à travers nginx.
+
+- **Déploiement** : Render pour l'API (image Docker telle quelle, `PORT` fourni par Render,
+  blueprint versionné dans `render.yaml`) et Cloudflare Pages pour le front (CDN, build Vite à
+  chaque push). Deux origines en production, d'où `VITE_API_URL` et `FRONT_ORIGIN` ; le compose
+  local garde la même origine grâce à nginx.
 
 ## Prochaines étapes
 
