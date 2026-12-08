@@ -1,6 +1,7 @@
 import { useTimeseries } from '../api/hooks'
 import type { Granularity } from '../api/types'
 import { ChartState } from '../components/ChartState'
+import { timeseriesCsv } from '../export/csv'
 import { EChart } from './EChart'
 import { timeseriesOption } from './options'
 
@@ -23,6 +24,8 @@ export function TimeseriesChart({ channels, yearFrom, yearTo, granularity }: Tim
         <EChart
           option={timeseriesOption(series, granularity)}
           label={`Part de parole des femmes par ${granularity === 'month' ? 'mois' : 'année'}, ${yearFrom}-${yearTo}`}
+          exportName={`evolution-${granularity === 'month' ? 'mensuelle' : 'annuelle'}-${yearFrom}-${yearTo}`}
+          toCsv={() => timeseriesCsv(series)}
         />
       )}
     </ChartState>
