@@ -10,6 +10,7 @@ import {
   MAX_CHANNELS,
   YEAR_MAX,
 } from '../filters/urlState'
+import { useI18n } from '../i18n/useI18n'
 
 interface FiltersPanelProps {
   filters: Filters
@@ -23,6 +24,7 @@ function yearRange(from: number, to: number): number[] {
 export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
   const id = useId()
   const channelsQuery = useChannels(filters.media)
+  const { m } = useI18n()
   const years = yearRange(FIRST_YEAR[filters.media], YEAR_MAX)
   const selected = new Set(filters.channels)
   const isFull = selected.size >= MAX_CHANNELS
@@ -35,9 +37,9 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
   }
 
   return (
-    <aside className="filters" aria-label="Filtres">
+    <aside className="filters" aria-label={m.filters}>
       <fieldset>
-        <legend>Média</legend>
+        <legend>{m.media}</legend>
         {(['tv', 'radio'] as const satisfies readonly MediaType[]).map((media) => (
           <label key={media} className="radio">
             <input
@@ -47,16 +49,16 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
               // Changer de média remet les défauts : chaînes et période dépendent du média.
               onChange={() => onChange(defaultFilters(media))}
             />
-            {media === 'tv' ? 'Télévision' : 'Radio'}
+            {m.mediaName[media]}
           </label>
         ))}
       </fieldset>
 
       <fieldset>
-        <legend>Période des courbes</legend>
+        <legend>{m.period}</legend>
         <div className="row">
           <label>
-            De{' '}
+            {m.from}{' '}
             <select
               value={filters.yearFrom}
               onChange={(e) => onChange({ yearFrom: Number(e.target.value) })}
@@ -69,7 +71,7 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
             </select>
           </label>
           <label>
-            à{' '}
+            {m.to}{' '}
             <select
               value={filters.yearTo}
               onChange={(e) => onChange({ yearTo: Number(e.target.value) })}
@@ -85,7 +87,7 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
       </fieldset>
 
       <fieldset>
-        <legend>Pas des courbes</legend>
+        <legend>{m.granularityLabel}</legend>
         {(['year', 'month'] as const satisfies readonly Granularity[]).map((granularity) => (
           <label key={granularity} className="radio">
             <input
@@ -94,13 +96,13 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
               checked={filters.granularity === granularity}
               onChange={() => onChange({ granularity })}
             />
-            {granularity === 'year' ? 'Par année' : 'Par mois'}
+            {m.granularityName[granularity]}
           </label>
         ))}
       </fieldset>
 
       <fieldset>
-        <legend id={`${id}-ranking-year`}>Année du classement</legend>
+        <legend id={`${id}-ranking-year`}>{m.rankingYear}</legend>
         {/* La légende d'un fieldset ne nomme pas le select : lien explicite (WCAG 4.1.2). */}
         <select
           aria-labelledby={`${id}-ranking-year`}
@@ -115,12 +117,12 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
 
       <fieldset>
         <legend>
-          Chaînes comparées ({selected.size}/{MAX_CHANNELS})
+          {m.comparedChannels(selected.size, MAX_CHANNELS)}
         </legend>
-        {channelsQuery.isPending && <p className="hint">Chargement des chaînes…</p>}
+        {channelsQuery.isPending && <p className="hint">{m.loadingChannels}</p>}
         {channelsQuery.isError && (
           <p className="hint chart-error" role="alert">
-            Chaînes indisponibles : {channelsQuery.error.message}
+            {m.channelsUnavailable(channelsQuery.error.message)}
           </p>
         )}
         {channelsQuery.data && (
@@ -137,7 +139,7 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
                       onChange={() => toggleChannel(channel.channel_id)}
                     />
                     {channel.channel_name}
-                    {channel.is_public_channel && <span className="badge">public</span>}
+                    {channel.is_public_channel && <span className="badge">{m.publicBadge}</span>}
                   </label>
                 </li>
               )

@@ -4,6 +4,7 @@
 import ReactEChartsCore from 'echarts-for-react/lib/core'
 import { useMemo, useRef } from 'react'
 import { downloadDataUrl, downloadFile } from '../export/csv'
+import { useI18n } from '../i18n/useI18n'
 import { PALETTES } from '../theme/palette'
 import { useTheme } from '../theme/useTheme'
 import type { DataTableModel } from './dataTables'
@@ -42,6 +43,7 @@ export function EChart({
 }: EChartProps) {
   const chartRef = useRef<ReactEChartsCore>(null)
   const [theme] = useTheme()
+  const { m } = useI18n()
 
   // Mouvements réduits demandés par le système : pas d'animation d'entrée ni de transition.
   const finalOption = useMemo(
@@ -78,16 +80,16 @@ export function EChart({
       <div className="chart-toolbar">
         <button
           type="button"
-          title="Télécharger les données affichées (CSV)"
-          aria-label="Télécharger les données affichées au format CSV"
+          title={m.csvTitle}
+          aria-label={m.csvLabel}
           onClick={() => downloadFile(`${exportName}.csv`, toCsv())}
         >
           CSV
         </button>
         <button
           type="button"
-          title="Télécharger le graphique (PNG)"
-          aria-label="Télécharger le graphique en image PNG"
+          title={m.pngTitle}
+          aria-label={m.pngLabel}
           onClick={exportPng}
         >
           PNG
@@ -108,9 +110,9 @@ export function EChart({
         />
       </div>
       <details className="chart-table">
-        <summary>Voir les données en tableau</summary>
+        <summary>{m.showTable}</summary>
         {/* Zone défilante : focusable pour défiler au clavier (WCAG 2.1.1). */}
-        <div className="table-scroll" tabIndex={0} role="region" aria-label={`Données : ${label}`}>
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={m.tableRegion(label)}>
           <table>
             <caption className="visually-hidden">{label}</caption>
             <thead>

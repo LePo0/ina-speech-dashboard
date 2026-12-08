@@ -3,6 +3,7 @@
 
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { useI18n } from '../i18n/useI18n'
 
 interface ChartStateProps<T> {
   query: UseQueryResult<T[]>
@@ -15,18 +16,20 @@ interface ChartStateProps<T> {
 export function ChartState<T>({
   query,
   children,
-  idleMessage = 'Choisissez des filtres pour afficher ce graphique.',
-  emptyMessage = 'Aucune donnée pour ces filtres.',
+  idleMessage,
+  emptyMessage,
 }: ChartStateProps<T>) {
+  const { m } = useI18n()
+
   // TanStack Query v5 : une requête désactivée (enabled: false) reste « pending » sans rien charger.
   if (query.isPending && query.fetchStatus === 'idle') {
-    return <p className="chart-message">{idleMessage}</p>
+    return <p className="chart-message">{idleMessage ?? m.idleDefault}</p>
   }
 
   if (query.isPending) {
     return (
       <div className="chart-message chart-loading" role="status">
-        Chargement…
+        {m.loading}
       </div>
     )
   }
@@ -34,16 +37,16 @@ export function ChartState<T>({
   if (query.isError) {
     return (
       <div className="chart-message chart-error" role="alert">
-        <p>Impossible de charger les données : {query.error.message}</p>
+        <p>{m.loadError(query.error.message)}</p>
         <button type="button" onClick={() => void query.refetch()}>
-          Réessayer
+          {m.retry}
         </button>
       </div>
     )
   }
 
   if (query.data.length === 0) {
-    return <p className="chart-message">{emptyMessage}</p>
+    return <p className="chart-message">{emptyMessage ?? m.emptyDefault}</p>
   }
 
   return (

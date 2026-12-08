@@ -46,3 +46,13 @@ describe('ChartState', () => {
     expect(screen.getByText('Choisissez une chaîne.')).toBeTruthy()
   })
 })
+
+describe('ChartState en anglais', () => {
+  it('suit le paramètre lang de l’URL', async () => {
+    window.history.replaceState(null, '', '/?lang=en')
+    renderWithClient(<Harness queryFn={() => Promise.reject(new Error('boom'))} />)
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('Could not load data: boom')
+    window.history.replaceState(null, '', '/')
+  })
+})
