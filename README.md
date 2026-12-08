@@ -235,6 +235,38 @@ appel suivant prend 30 à 60 secondes, le temps de redémarrer le conteneur.
   français : noms de chaînes, messages d'erreur de l'API, nom de la source. Une troisième langue
   (allemand) = un objet de plus dans `messages.ts`.
 
+## Vers la cible
+
+Ce projet est une maquette à l'échelle d'un week-end : un seul jeu de données public, sans
+utilisateurs ni secrets. Voici comment chaque brique se transposerait dans une plateforme de
+production (Azure, Databricks, SSO), et ce qui changerait dans le code.
+
+| Ici | En production | Ce qui change |
+|-----|---------------|---------------|
+| CSV → `build_data.py` → Parquet versionné | Vues SQL Databricks gouvernées par Unity Catalog, maintenues par l'équipe data engineering | Plus de script local : le contrat devient le schéma des vues (colonnes, grain, fraîcheur), revu avec l'équipe data |
+| DuckDB en mémoire, lu au démarrage | DuckDB en **cache analytique embarqué** : un job planifié exporte les agrégats des vues en Parquet (stockage Azure), l'API les recharge à chaque nouvelle version | `db.open_db()` lit depuis le stockage au lieu de `data/` ; l'empreinte des Parquet, déjà dans l'`ETag`, invalide les caches navigateur à chaque rafraîchissement |
+| — | Requête directe au SQL warehouse pour ce qui ne tient pas en cache (détail fin, données du jour) | Une seconde implémentation de `queries.py` avec `databricks-sql-connector`, paramètres nommés (`:media`) ; même règle qu'ici : jamais de SQL concaténé |
+| Render (conteneur Docker) | Azure App Service pour conteneurs, image dans Azure Container Registry | Même image ; `WEBSITES_PORT` à la place de `PORT`, sonde sur `/api/health`, slots de déploiement pour basculer sans coupure |
+| Cloudflare Pages | Azure Static Web Apps, ou le CDN déjà en place dans le groupe | Rien dans le code : `VITE_API_URL` au build |
+| Variables d'environnement Render | Key Vault, lu par identité managée | Les réglages d'App Service référencent Key Vault ; l'accès à Databricks passe par un principal de service (OAuth), pas par un jeton personnel |
+| API publique en lecture | SSO Entra ID | Front : MSAL (`@azure/msal-react`), code d'autorisation + PKCE. API : une dépendance FastAPI qui valide le JWT (émetteur, audience, signature via les clés publiques d'Entra) et les rôles d'application par route |
+| `Cache-Control: public, max-age=86400` | Réponses authentifiées | Passer en `private` : une réponse liée à un utilisateur ne doit pas être gardée par un cache partagé. L'`ETag` et le 304 restent valables |
+| Log par requête + `Server-Timing` | Application Insights (Azure Monitor) | Distribution OpenTelemetry d'Azure côté API (requêtes, durées SQL, erreurs), suivi des erreurs côté front, alertes sur la latence et le taux d'erreur |
+| GitHub Actions : lint, tests, E2E sur le compose | Même pipeline, plus le déploiement | Connexion à Azure par fédération OIDC (aucun secret stocké), environnements GitHub avec validation, Playwright rejoué sur le slot de préproduction avant bascule |
+| Routes `/api/v1` | Plusieurs fronts et versions en parallèle | Déjà en place : une `v2` cohabite avec la `v1` dépréciée (`Deprecation`, `Link`) le temps de la migration |
+| Pas de base relationnelle | PostgreSQL pour l'état applicatif | Vues enregistrées, favoris, annotations des équipes métier ; les données d'audience, elles, restent dans Databricks |
+
+**Ce qui ne change pas** : le découpage `queries.py` / endpoints / modèles Pydantic, les agrégats
+faits en SQL et pas dans le navigateur, les filtres dans l'URL, les trois états de chaque
+graphique, l'accessibilité et les tests. Le serveur MCP suit le même chemin : il réutilise
+`queries.py`, donc il interrogerait les vues gouvernées avec les droits du principal de service,
+toujours en lecture seule.
+
+**Limites assumées de la maquette** : 130 000 lignes agrégées tiennent en mémoire, ce qui ne
+dit rien du comportement sur des milliards de lignes d'audience. La question du grain d'agrégat
+exporté vers le cache (et donc de ce qui part en requête directe) se tranche avec les usages
+réels. Pas d'authentification, pas de gestion des droits par équipe, pas de test de charge.
+
 ## Prochaines étapes
 
 - Drill-down au clavier : un bouton « Comparer » par ligne du tableau du classement (le clic sur
