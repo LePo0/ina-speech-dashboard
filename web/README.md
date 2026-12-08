@@ -30,7 +30,11 @@ Modèle : [`.env.example`](.env.example). La valeur est lue au **build** (`impor
 src/api/          types (miroir de api/app/models.py), client fetch, un hook TanStack Query par endpoint
 src/filters/      filtres <-> query string (urlState.ts) et hook useFilters
 src/components/   FiltersPanel, ChartState (chargement / erreur / aucune donnée)
-src/charts/       un composant par graphique, options ECharts (options.ts), modules ECharts (echarts.ts)
+src/charts/       un composant par graphique, options ECharts (options.ts), modules et thèmes ECharts
+                  (echarts.ts), tableaux de données (dataTables.ts)
+src/export/       export CSV et téléchargements
+src/theme/        palettes clair / sombre (palette.ts) et hook useTheme
+e2e/              tests Playwright (parcours, accessibilité)
 ```
 
 ## Filtres dans l'URL
@@ -65,13 +69,15 @@ ECharts est importé à la carte (`echarts.ts`) : un module non enregistré (`da
 | `src/components/ChartState.test.tsx` | Les trois états et l'attente sans chaîne choisie |
 | `src/charts/options.test.ts` | Années / mois manquants à `null`, points fragiles, rendu SVG |
 | `src/export/csv.test.ts` | Échappement CSV, exports des trois graphiques |
+| `src/charts/dataTables.test.ts` | Tableaux de données (alternative textuelle des graphiques) |
 
 ### Tests de bout en bout (Playwright)
 
 `e2e/dashboard.spec.ts`, dans Chromium, contre la vraie stack (front, API, données) :
 chargement des trois graphiques, filtre reflété dans l'URL et annulé par « précédent », lien
 partagé restauré, drill-down depuis le classement, export CSV, état d'erreur avec API simulée
-en panne puis « Réessayer ».
+en panne puis « Réessayer ». `e2e/accessibility.spec.ts` : audit axe-core (WCAG 2.1 A et AA)
+dans les thèmes clair et sombre, thème mémorisé, tableaux de données, lien d'évitement.
 
 ```bash
 npx playwright install chromium           # une fois
