@@ -7,10 +7,12 @@
 // - les périodes sans mesure sont absentes de `points` : on les remet à null pour couper la courbe ;
 // - un point calculé sur moins de LOW_SLOTS tranches est affiché en pâle ;
 // - n_slots (nombre de tranches mesurées) est affiché dans les tooltips ;
+// - textes et formats dans la langue de `m` (i18n/messages.ts), français par défaut ;
 // - modules disponibles : voir echarts.ts (line, bar, grid, legend, tooltip, title, markLine).
 
 import type { DefaultLabelFormatterCallbackParams as CallbackDataParams } from 'echarts'
 import type { ChannelSeries, Granularity, HourPoint, RankingItem } from '../api/types'
+import { MESSAGES, type Messages } from '../i18n/messages'
 import { type Palette, PALETTES } from '../theme/palette'
 import type { EChartsOption } from './echarts'
 
@@ -36,30 +38,30 @@ export interface DataItem {
   itemStyle?: { opacity: number }
 }
 
-export function formatShare(share: number | null | undefined): string {
-  return share === null || share === undefined ? '—' : `${Math.round(share * 100)} %`
-}
+const FR = MESSAGES.fr
 
-function slotsLabel(n: number): string {
-  return `${n.toLocaleString('fr-FR')} tranche${n > 1 ? 's' : ''} mesurée${n > 1 ? 's' : ''}`
+export function formatShare(share: number | null | undefined, m: Messages = FR): string {
+  return m.share(share)
 }
 
 /** Une ligne de tooltip : pastille de couleur, nom, part, nombre de tranches. */
-function tooltipLine(p: CallbackDataParams): string {
+function tooltipLine(p: CallbackDataParams, m: Messages): string {
   const item = p.data as DataItem | null
   const marker = typeof p.marker === 'string' ? p.marker : ''
-  if (!item) return `${marker}${p.seriesName} : pas de mesure`
-  const fragile = item.n_slots < LOW_SLOTS ? ', estimation fragile' : ''
-  return `${marker}${p.seriesName} : <b>${formatShare(item.value)}</b> (${slotsLabel(item.n_slots)}${fragile})`
+  // Deux-points précédé d'une espace en français, pas en anglais.
+  const colon = m === FR ? ' :' : ':'
+  if (!item) return `${marker}${p.seriesName}${colon} ${m.noMeasure}`
+  const fragile = item.n_slots < LOW_SLOTS ? `, ${m.fragile}` : ''
+  return `${marker}${p.seriesName}${colon} <b>${m.share(item.value)}</b> (${m.slots(item.n_slots)}${fragile})`
 }
 
-const percentAxis = {
-  type: 'value',
-  min: 0,
-  axisLabel: { formatter: (v: number) => formatShare(v) },
-} as const
-
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+function percentAxis(m: Messages) {
+  return {
+    type: 'value',
+    min: 0,
+    axisLabel: { formatter: (v: number) => m.share(v) },
+  } as const
+}
 
 /** Sous ce nombre de tranches mesurées, un point est affiché en pâle : estimation fragile. */
 export const LOW_SLOTS = 5
@@ -70,9 +72,9 @@ export function periodKey(year: number, month: number | null): string {
 }
 
 /** Libellé lisible : « 2015 » ou « mars 2015 ». */
-export function periodLabel(key: string): string {
+export function periodLabel(key: string, m: Messages = FR): string {
   const [year, month] = key.split('-')
-  return month ? `${MONTHS[Number(month) - 1]} ${year}` : year
+  return month ? `${m.months[Number(month) - 1]} ${year}` : year
 }
 
 /** Toutes les périodes de la première à la dernière mesurée, sans trou. */
@@ -93,6 +95,7 @@ export function periodAxis(series: ChannelSeries[], granularity: Granularity): s
 export function timeseriesOption(
   series: ChannelSeries[],
   granularity: Granularity = 'year',
+  m: Messages = FR,
 ): EChartsOption {
   const periods = periodAxis(series, granularity)
   const monthly = granularity === 'month'
@@ -102,8 +105,8 @@ export function timeseriesOption(
       trigger: 'axis',
       formatter: (params) => {
         const list = Array.isArray(params) ? params : [params]
-        const title = periodLabel(list[0]?.name ?? '')
-        return [`<b>${title}</b>`, ...list.map(tooltipLine)].join('<br/>')
+        const title = periodLabel(list[0]?.name ?? '', m)
+        return [`<b>${title}</b>`, ...list.map((p) => tooltipLine(p, m))].join('<br/>')
       },
     },
     legend: { top: 0 },
@@ -112,9 +115,9 @@ export function timeseriesOption(
       type: 'category',
       data: periods,
       boundaryGap: false,
-      axisLabel: { formatter: (key: string) => periodLabel(key) },
+      axisLabel: { formatter: (key: string) => periodLabel(key, m) },
     },
-    yAxis: percentAxis,
+    yAxis: percentAxis(m),
     series: series.map((s) => {
       const byPeriod = new Map(s.points.map((p) => [periodKey(p.year, p.month), p]))
       const renamedKey = s.renamed_on ? s.renamed_on.slice(0, monthly ? 7 : 4) : null
@@ -139,7 +142,7 @@ export function timeseriesOption(
                 symbol: 'none',
                 silent: true,
                 lineStyle: { type: 'dashed' },
-                label: { formatter: 'Changement de nom', position: 'insideEndTop' },
+                label: { formatter: m.renamed, position: 'insideEndTop' },
                 data: [{ xAxis: renamedKey }],
               }
             : undefined,
@@ -152,6 +155,7 @@ export function timeseriesOption(
 export function rankingOption(
   items: RankingItem[],
   palette: Palette = PALETTES.light,
+  m: Messages = FR,
 ): EChartsOption {
   const publicStyle = { color: palette.public, decal: publicDecal(palette) }
   const privateStyle = { color: palette.private }
@@ -162,26 +166,27 @@ export function rankingOption(
         const p = Array.isArray(params) ? params[0] : params
         if (!p) return ''
         const item = items[p.dataIndex]
-        const status = item?.is_public_channel ? 'service public' : 'privé'
-        return `<b>${p.name}</b> (${status})<br/>${tooltipLine({ ...p, seriesName: 'Part des femmes' })}`
+        const status = item?.is_public_channel ? m.publicChannel : m.privateChannel
+        const line = tooltipLine({ ...p, seriesName: m.femaleShare }, m)
+        return `<b>${p.name}</b> (${status.toLowerCase()})<br/>${line}`
       },
     },
     legend: {
       top: 0,
       data: [
-        { name: 'Service public', itemStyle: publicStyle },
-        { name: 'Privé', itemStyle: privateStyle },
+        { name: m.publicChannel, itemStyle: publicStyle },
+        { name: m.privateChannel, itemStyle: privateStyle },
       ],
       selectedMode: false,
     },
     grid: { top: 30, left: 10, right: 50, bottom: 20, containLabel: true },
-    xAxis: percentAxis,
+    xAxis: percentAxis(m),
     // L'API trie par part décroissante ; inverse : la première chaîne en haut.
     yAxis: { type: 'category', inverse: true, data: items.map((i) => i.channel_name) },
     series: [
       {
         type: 'bar',
-        name: 'Part des femmes',
+        name: m.femaleShare,
         data: items.map((i) => ({
           value: i.female_share,
           n_slots: i.n_slots,
@@ -190,7 +195,7 @@ export function rankingOption(
         label: {
           show: true,
           position: 'right',
-          formatter: (p: CallbackDataParams) => formatShare((p.data as DataItem).value),
+          formatter: (p: CallbackDataParams) => m.share((p.data as DataItem).value),
         },
         barMaxWidth: 18,
         stack: 'ranking',
@@ -198,12 +203,12 @@ export function rankingOption(
       // Séries vides, empilées sur la même barre : seulement pour les deux entrées de la légende.
       {
         type: 'bar',
-        name: 'Service public',
+        name: m.publicChannel,
         data: [],
         stack: 'ranking',
         itemStyle: publicStyle,
       },
-      { type: 'bar', name: 'Privé', data: [], stack: 'ranking', itemStyle: privateStyle },
+      { type: 'bar', name: m.privateChannel, data: [], stack: 'ranking', itemStyle: privateStyle },
     ],
   }
 }
@@ -212,6 +217,7 @@ export function rankingOption(
 export function hourlyOption(
   points: HourPoint[],
   palette: Palette = PALETTES.light,
+  m: Messages = FR,
 ): EChartsOption {
   return {
     tooltip: {
@@ -219,16 +225,16 @@ export function hourlyOption(
       formatter: (params) => {
         const p = Array.isArray(params) ? params[0] : params
         if (!p) return ''
-        return `<b>${p.name}</b><br/>${tooltipLine(p)}`
+        return `<b>${p.name}</b><br/>${tooltipLine(p, m)}`
       },
     },
     grid: { top: 20, left: 50, right: 20, bottom: 30 },
-    xAxis: { type: 'category', data: points.map((p) => `${p.hour} h`) },
-    yAxis: percentAxis,
+    xAxis: { type: 'category', data: points.map((p) => m.hour(p.hour)) },
+    yAxis: percentAxis(m),
     series: [
       {
         type: 'bar',
-        name: 'Part des femmes',
+        name: m.femaleShare,
         data: points.map((p): DataItem => ({ value: p.female_share, n_slots: p.n_slots })),
         itemStyle: { color: palette.accent },
         barMaxWidth: 28,

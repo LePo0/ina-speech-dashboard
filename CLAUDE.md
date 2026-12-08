@@ -101,6 +101,7 @@ claude mcp add ina-speech -- uv run --project api python mcp_server/server.py
 - Les filtres vivent dans l'URL (query string) : une vue = un lien partageable.
 - Chaque graphique gère trois états : chargement, erreur, aucune donnée.
 - Pas de `any` en TypeScript.
+- Aucun texte d'interface en dur : tout passe par `src/i18n/messages.ts` (FR et EN).
 - Agréger côté API plutôt qu'envoyer des milliers de points ; `sampling: 'lttb'` sur les courbes si besoin.
 
 ### MCP

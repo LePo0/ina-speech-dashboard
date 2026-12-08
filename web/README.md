@@ -34,6 +34,7 @@ src/charts/       un composant par graphique, options ECharts (options.ts), modu
                   (echarts.ts), tableaux de données (dataTables.ts)
 src/export/       export CSV et téléchargements
 src/theme/        palettes clair / sombre (palette.ts) et hook useTheme
+src/i18n/         textes FR / EN (messages.ts) et hook useI18n (langue dans l'URL)
 e2e/              tests Playwright (parcours, accessibilité)
 ```
 
@@ -70,6 +71,7 @@ ECharts est importé à la carte (`echarts.ts`) : un module non enregistré (`da
 | `src/charts/options.test.ts` | Années / mois manquants à `null`, points fragiles, rendu SVG |
 | `src/export/csv.test.ts` | Échappement CSV, exports des trois graphiques |
 | `src/charts/dataTables.test.ts` | Tableaux de données (alternative textuelle des graphiques) |
+| `src/i18n/messages.test.ts` | Mêmes clés dans chaque langue, formats, graphiques et tableaux en anglais |
 
 ### Tests de bout en bout (Playwright)
 
@@ -78,6 +80,7 @@ chargement des trois graphiques, filtre reflété dans l'URL et annulé par « p
 partagé restauré, drill-down depuis le classement, export CSV, état d'erreur avec API simulée
 en panne puis « Réessayer ». `e2e/accessibility.spec.ts` : audit axe-core (WCAG 2.1 A et AA)
 dans les thèmes clair et sombre, thème mémorisé, tableaux de données, lien d'évitement.
+`e2e/i18n.spec.ts` : lien `?lang=en`, langue et filtres conservés l'un par l'autre.
 
 ```bash
 npx playwright install chromium           # une fois

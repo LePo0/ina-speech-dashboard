@@ -227,10 +227,20 @@ appel suivant prend 30 à 60 secondes, le temps de redémarrer le conteneur.
   thèmes ; il a trouvé un `<select>` sans nom accessible, corrigé. Un audit automatique ne couvre
   qu'une partie des critères : pas de test manuel au lecteur d'écran à ce stade.
 
+- **i18n FR / EN sans bibliothèque** : un objet par langue derrière une interface `Messages`
+  (TypeScript refuse une clé manquante, pluriels et formats sont des fonctions), passé aux
+  composants par `useI18n` et aux fonctions pures (options ECharts, tableaux) en paramètre. La
+  langue est dans l'URL (`?lang=en`, français par défaut) : un lien partagé garde sa langue et un
+  changement de filtre ne la perd pas. `<html lang>` et le titre de l'onglet suivent. Restent en
+  français : noms de chaînes, messages d'erreur de l'API, nom de la source. Une troisième langue
+  (allemand) = un objet de plus dans `messages.ts`.
+
 ## Prochaines étapes
 
 - Drill-down au clavier : un bouton « Comparer » par ligne du tableau du classement (le clic sur
   le canvas n'est accessible qu'à la souris ; les cases à cocher des filtres font la même chose).
+- Allemand (`de`) dans `messages.ts`, relu par un germanophone ; messages d'erreur de l'API
+  traduits (codes d'erreur côté API, textes côté front).
 - Retirer les routes `/api/<endpoint>` dépréciées une fois le front en `/api/v1` déployé.
 - Exploiter `week_day`, `civil_holyday` et `school_holiday_zones` (écartées du Parquet) : part de
   parole féminine selon le jour de la semaine, les jours fériés et les vacances scolaires.

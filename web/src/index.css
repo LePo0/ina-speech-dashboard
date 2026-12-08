@@ -94,8 +94,36 @@ h2 {
   grid-area: header;
 }
 
-.theme-toggle {
+.header-tools {
   float: right;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.lang-switch {
+  display: flex;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.lang-switch button {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.6rem;
+  color: var(--text);
+  background: var(--card);
+  border: 0;
+  cursor: pointer;
+}
+
+.lang-switch button[aria-pressed='true'] {
+  color: var(--card);
+  background: var(--accent);
+}
+
+.theme-toggle {
   font: inherit;
   font-size: 0.85rem;
   padding: 0.3rem 0.8rem;
