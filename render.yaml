@@ -17,3 +17,6 @@ services:
       # demandée à la création du blueprint. Render fournit PORT lui-même.
       - key: FRONT_ORIGIN
         sync: false
+      # Données figées : cache navigateur d'un jour (revalidation par ETag ensuite).
+      - key: CACHE_MAX_AGE
+        value: "86400"
