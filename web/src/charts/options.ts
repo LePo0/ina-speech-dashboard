@@ -11,10 +11,23 @@
 
 import type { DefaultLabelFormatterCallbackParams as CallbackDataParams } from 'echarts'
 import type { ChannelSeries, Granularity, HourPoint, RankingItem } from '../api/types'
+import { type Palette, PALETTES } from '../theme/palette'
 import type { EChartsOption } from './echarts'
 
-const COLOR_PUBLIC = '#4b3fd1'
-const COLOR_PRIVATE = '#9aa4b2'
+/**
+ * Hachures des barres « service public » : la distinction public / privé ne repose pas
+ * que sur la couleur (WCAG 1.4.1). Rayures claires sur barre foncée, et inversement.
+ */
+function publicDecal(palette: Palette) {
+  return {
+    symbol: 'rect',
+    symbolSize: 1,
+    dashArrayX: [1, 0],
+    dashArrayY: [3, 3],
+    rotation: -Math.PI / 4,
+    color: palette === PALETTES.dark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.4)',
+  }
+}
 
 /** Élément de `data` : la valeur tracée + le nombre de tranches, relu par le tooltip. */
 export interface DataItem {
@@ -136,7 +149,12 @@ export function timeseriesOption(
 }
 
 /** Graphique 2 : classement des chaînes par part de parole des femmes (barres horizontales). */
-export function rankingOption(items: RankingItem[]): EChartsOption {
+export function rankingOption(
+  items: RankingItem[],
+  palette: Palette = PALETTES.light,
+): EChartsOption {
+  const publicStyle = { color: palette.public, decal: publicDecal(palette) }
+  const privateStyle = { color: palette.private }
   return {
     tooltip: {
       trigger: 'item',
@@ -151,8 +169,8 @@ export function rankingOption(items: RankingItem[]): EChartsOption {
     legend: {
       top: 0,
       data: [
-        { name: 'Service public', itemStyle: { color: COLOR_PUBLIC } },
-        { name: 'Privé', itemStyle: { color: COLOR_PRIVATE } },
+        { name: 'Service public', itemStyle: publicStyle },
+        { name: 'Privé', itemStyle: privateStyle },
       ],
       selectedMode: false,
     },
@@ -167,7 +185,7 @@ export function rankingOption(items: RankingItem[]): EChartsOption {
         data: items.map((i) => ({
           value: i.female_share,
           n_slots: i.n_slots,
-          itemStyle: { color: i.is_public_channel ? COLOR_PUBLIC : COLOR_PRIVATE },
+          itemStyle: i.is_public_channel ? publicStyle : privateStyle,
         })),
         label: {
           show: true,
@@ -183,15 +201,18 @@ export function rankingOption(items: RankingItem[]): EChartsOption {
         name: 'Service public',
         data: [],
         stack: 'ranking',
-        itemStyle: { color: COLOR_PUBLIC },
+        itemStyle: publicStyle,
       },
-      { type: 'bar', name: 'Privé', data: [], stack: 'ranking', itemStyle: { color: COLOR_PRIVATE } },
+      { type: 'bar', name: 'Privé', data: [], stack: 'ranking', itemStyle: privateStyle },
     ],
   }
 }
 
 /** Graphique 3 : part de parole des femmes selon l'heure de la journée. */
-export function hourlyOption(points: HourPoint[]): EChartsOption {
+export function hourlyOption(
+  points: HourPoint[],
+  palette: Palette = PALETTES.light,
+): EChartsOption {
   return {
     tooltip: {
       trigger: 'axis',
@@ -209,7 +230,7 @@ export function hourlyOption(points: HourPoint[]): EChartsOption {
         type: 'bar',
         name: 'Part des femmes',
         data: points.map((p): DataItem => ({ value: p.female_share, n_slots: p.n_slots })),
-        itemStyle: { color: COLOR_PUBLIC },
+        itemStyle: { color: palette.accent },
         barMaxWidth: 28,
       },
     ],

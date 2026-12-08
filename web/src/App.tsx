@@ -4,9 +4,11 @@ import { TimeseriesChart } from './charts/TimeseriesChart'
 import { FiltersPanel } from './components/FiltersPanel'
 import { addChannel } from './filters/urlState'
 import { useFilters } from './filters/useFilters'
+import { useTheme } from './theme/useTheme'
 
 export default function App() {
   const [filters, setFilters] = useFilters()
+  const [theme, toggleTheme] = useTheme()
   const mediaLabel = filters.media === 'tv' ? 'télévision' : 'radio'
 
   // Drill-down : une barre du classement ajoute sa chaîne aux courbes comparées.
@@ -15,7 +17,19 @@ export default function App() {
 
   return (
     <div className="layout">
+      <a className="skip-link" href="#graphiques">
+        Aller aux graphiques
+      </a>
+
       <header className="header">
+        <button
+          type="button"
+          className="theme-toggle"
+          aria-pressed={theme === 'dark'}
+          onClick={toggleTheme}
+        >
+          Thème sombre
+        </button>
         <h1>Temps de parole des femmes à la {mediaLabel}</h1>
         <p className="subtitle">
           Part du temps de parole des femmes dans le temps de parole total, mesurée par l'INA sur
@@ -29,7 +43,7 @@ export default function App() {
         <FiltersPanel filters={filters} onChange={setFilters} />
       </div>
 
-      <main className="charts">
+      <main className="charts" id="graphiques" tabIndex={-1}>
         <section className="card">
           <h2>
             Évolution par {filters.granularity === 'month' ? 'mois' : 'année'} ({filters.yearFrom}-
