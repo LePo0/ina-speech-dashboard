@@ -18,9 +18,6 @@ Vincent écrit lui-même :
 
 - les objets `option` ECharts dans `web/src/charts/`
 
-(`api/app/queries.py` et `api/app/main.py` ont finalement été écrits avec Claude, à la demande
-de Vincent.)
-
 Pour ces fichiers, Claude **n'écrit pas le code à sa place**. Claude peut : expliquer une notion,
 pointer un bug, relire, poser des questions, proposer une piste en pseudo-code ou en une phrase.
 
