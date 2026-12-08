@@ -14,7 +14,7 @@ import type {
 export function useChannels(media: MediaType) {
   return useQuery({
     queryKey: ['channels', media],
-    queryFn: ({ signal }) => getJson<Channel[]>('/api/channels', { media }, signal),
+    queryFn: ({ signal }) => getJson<Channel[]>('/api/v1/channels', { media }, signal),
   })
 }
 
@@ -28,7 +28,7 @@ export function useTimeseries(
     queryKey: ['timeseries', channels, yearFrom, yearTo, granularity],
     queryFn: ({ signal }) =>
       getJson<ChannelSeries[]>(
-        '/api/timeseries',
+        '/api/v1/timeseries',
         { channels, year_from: yearFrom, year_to: yearTo, granularity },
         signal,
       ),
@@ -40,7 +40,7 @@ export function useTimeseries(
 export function useRanking(media: MediaType, year: number) {
   return useQuery({
     queryKey: ['ranking', media, year],
-    queryFn: ({ signal }) => getJson<RankingItem[]>('/api/ranking', { media, year }, signal),
+    queryFn: ({ signal }) => getJson<RankingItem[]>('/api/v1/ranking', { media, year }, signal),
     placeholderData: keepPreviousData,
   })
 }
@@ -50,7 +50,7 @@ export function useHourly(media: MediaType, yearFrom: number, yearTo: number) {
     queryKey: ['hourly', media, yearFrom, yearTo],
     queryFn: ({ signal }) =>
       getJson<HourPoint[]>(
-        '/api/hourly',
+        '/api/v1/hourly',
         { media, year_from: yearFrom, year_to: yearTo },
         signal,
       ),

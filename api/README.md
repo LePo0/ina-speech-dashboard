@@ -25,32 +25,45 @@ uv run ruff check . && uv run ruff format --check .
 |----------|--------|------|
 | `DATA_DIR` | `<repo>/data` | Dossier des deux Parquet |
 | `FRONT_ORIGIN` | `http://localhost:5173` | Seule origine autorisée par le CORS |
+| `CACHE_MAX_AGE` | `0` | Cache navigateur des réponses `/api/v1`, en secondes (`0` : `no-cache`, revalidation par ETag) |
+| `RENDER_GIT_COMMIT` | `dev` | Fourni par Render : commit déployé, inclus dans l'ETag |
+| `PORT` | `8000` | Port d'écoute dans l'image Docker |
 
 ## Endpoints
 
-Toutes les routes sont sous `/api`. Documentation interactive : `/docs`.
+Routes de données sous `/api/v1`, `/api/health` hors version. Documentation interactive :
+`/docs`. Les anciennes routes `/api/<endpoint>` répondent toujours, marquées `deprecated` dans
+OpenAPI et avec les en-têtes `Deprecation: true` et `Link: </api/v1>; rel="successor-version"`.
 
 | Route | Paramètres | Réponse |
 |-------|------------|---------|
 | `GET /api/health` | — | `{"status": "ok"}` |
-| `GET /api/channels` | `media` (`tv` \| `radio`) | chaînes, période couverte, date de changement de code |
-| `GET /api/timeseries` | `channels` (1 à 5, répété), `year_from`, `year_to`, `granularity` (`year` \| `month`) | une série par chaîne |
-| `GET /api/ranking` | `media`, `year` | chaînes triées par part décroissante |
-| `GET /api/hourly` | `media`, `year_from`, `year_to` | part par heure de la journée |
+| `GET /api/v1/channels` | `media` (`tv` \| `radio`) | chaînes, période couverte, date de changement de code |
+| `GET /api/v1/timeseries` | `channels` (1 à 5, répété), `year_from`, `year_to`, `granularity` (`year` \| `month`) | une série par chaîne |
+| `GET /api/v1/ranking` | `media`, `year` | chaînes triées par part décroissante |
+| `GET /api/v1/hourly` | `media`, `year_from`, `year_to` | part par heure de la journée |
 
 Années entre 1995 et 2019, bornes incluses ; `year_from > year_to` ou paramètre invalide → 422.
 
 ```bash
-curl "http://localhost:8000/api/timeseries?channels=tf1&channels=france-2&year_from=2015&year_to=2018"
+curl "http://localhost:8000/api/v1/timeseries?channels=tf1&channels=france-2&year_from=2015&year_to=2018"
 ```
 
 `female_share` vaut `female / (male + female)` entre 0 et 1, ou `null` si aucune parole n'a été
 mesurée. `n_slots` est le nombre de tranches d'une heure mesurées derrière chaque valeur.
 
+## Cache et observabilité
+
+- `ETag` faible = empreinte des Parquet + commit ; `If-None-Match` identique → 304 sans requête SQL.
+- `Cache-Control` : `no-cache` par défaut, `public, max-age=86400` en production.
+- gzip au-delà de 1 Ko.
+- `Server-Timing: app;dur=…` sur chaque réponse (onglet Réseau du navigateur) et une ligne de log
+  `GET /api/v1/ranking?media=tv&year=2018 200 3.1 ms` (sauf `/api/health`).
+
 ## Structure
 
 ```
-app/main.py      lifespan (ouvre / ferme la base), CORS, routes et validation des paramètres
+app/main.py      lifespan, middlewares (cache HTTP, gzip, CORS, temps de réponse), routes v1
 app/db.py        connexion DuckDB partagée : lecture seule, sans accès externe, un cursor par requête
 app/queries.py   requêtes SQL paramétrées, partagées avec le serveur MCP
 app/models.py    schémas Pydantic des réponses (miroir : web/src/api/types.ts)

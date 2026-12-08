@@ -72,12 +72,13 @@ est la part de parole féminine : `female_duration / (male_duration + female_dur
 
 | Endpoint | Paramètres | Réponse | Usage |
 |----------|------------|---------|-------|
-| `GET /api/channels` | `media` | `list[Channel]` | Référentiel : nom, média, public/privé, période couverte |
-| `GET /api/timeseries` | `channels` (≤ 5), `year_from`, `year_to`, `granularity` (`year` ou `month`) | `list[ChannelSeries]` | Graphique 1 : part de femmes par année ou par mois |
-| `GET /api/ranking` | `media`, `year` | `list[RankingItem]` | Graphique 2 : classement des chaînes |
-| `GET /api/hourly` | `media`, `year_from`, `year_to` | `list[HourPoint]` | Graphique 3 : part de femmes par heure |
+| `GET /api/v1/channels` | `media` | `list[Channel]` | Référentiel : nom, média, public/privé, période couverte |
+| `GET /api/v1/timeseries` | `channels` (≤ 5), `year_from`, `year_to`, `granularity` (`year` ou `month`) | `list[ChannelSeries]` | Graphique 1 : part de femmes par année ou par mois |
+| `GET /api/v1/ranking` | `media`, `year` | `list[RankingItem]` | Graphique 2 : classement des chaînes |
+| `GET /api/v1/hourly` | `media`, `year_from`, `year_to` | `list[HourPoint]` | Graphique 3 : part de femmes par heure |
 
-Schémas dans `api/app/models.py`.
+Schémas dans `api/app/models.py`. `GET /api/health` est hors version ; les anciennes routes
+`/api/<endpoint>` restent servies, marquées dépréciées (en-têtes `Deprecation` et `Link`).
 
 ## Front
 
@@ -200,7 +201,17 @@ appel suivant prend 30 à 60 secondes, le temps de redémarrer le conteneur.
   parts entre 0 et 1 non arrondies) et son rendu en PNG (`getDataURL` d'ECharts, résolution
   doublée).
 
+- **Cache HTTP, versioning, temps de réponse** : les données sont figées, donc chaque réponse
+  `/api/v1` porte un `ETag` (empreinte des Parquet + commit déployé) ; un navigateur qui le renvoie
+  reçoit un 304 sans requête SQL. `Cache-Control` vaut `no-cache` en dev (revalidation à chaque
+  appel) et un jour en production (`CACHE_MAX_AGE`). Compression gzip au-delà de 1 Ko (5 chaînes × 108 mois : 37 Ko → 7,5 Ko). Le
+  middleware de cache est en ASGI pur : avec `@app.middleware("http")`, la réponse passe en flux
+  et gzip compresse même les petites réponses. Préfixe `/api/v1` avec les anciennes routes gardées
+  en dépréciées, car front et API se déploient séparément. En-tête `Server-Timing` et une ligne de
+  log par requête avec sa durée.
+
 ## Prochaines étapes
 
+- Retirer les routes `/api/<endpoint>` dépréciées une fois le front en `/api/v1` déployé.
 - Exploiter `week_day`, `civil_holyday` et `school_holiday_zones` (écartées du Parquet) : part de
   parole féminine selon le jour de la semaine, les jours fériés et les vacances scolaires.

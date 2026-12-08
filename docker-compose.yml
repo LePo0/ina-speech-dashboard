@@ -12,6 +12,7 @@ services:
     environment:
       # Appels directs à l'API depuis le front servi par compose (le proxy nginx n'en a pas besoin).
       FRONT_ORIGIN: http://localhost:8080
+      CACHE_MAX_AGE: "86400"
     read_only: true
     tmpfs:
       - /tmp # db.py y écrit le .duckdb temporaire

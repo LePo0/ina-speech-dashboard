@@ -47,9 +47,9 @@ le dernier changement de filtre (`history.pushState`).
 
 | Composant | Endpoint | Option |
 |-----------|----------|--------|
-| `TimeseriesChart` | `/api/timeseries` | `timeseriesOption` : une courbe par chaîne, par année ou par mois |
-| `RankingChart` | `/api/ranking` | `rankingOption` : barres horizontales, public / privé |
-| `HourlyChart` | `/api/hourly` | `hourlyOption` : une barre par heure |
+| `TimeseriesChart` | `/api/v1/timeseries` | `timeseriesOption` : une courbe par chaîne, par année ou par mois |
+| `RankingChart` | `/api/v1/ranking` | `rankingOption` : barres horizontales, public / privé |
+| `HourlyChart` | `/api/v1/hourly` | `hourlyOption` : une barre par heure |
 
 Les fonctions d'`options.ts` sont pures et testées, y compris par un rendu SVG réel d'ECharts.
 ECharts est importé à la carte (`echarts.ts`) : un module non enregistré (`dataZoom`,

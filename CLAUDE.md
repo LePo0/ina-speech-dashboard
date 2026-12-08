@@ -92,7 +92,8 @@ claude mcp add ina-speech -- uv run --project api python mcp_server/server.py
 - Chaque route a un `response_model` Pydantic.
 - Paramètres validés : `Literal["tv", "radio"]`, `Query(ge=1995, le=2019)`, listes bornées (5 chaînes max).
 - CORS limité à l'URL du front (variable d'environnement `FRONT_ORIGIN`), jamais `*`.
-- Préfixe `/api` sur toutes les routes.
+- Routes de données sous `/api/v1` (`/api/health` hors version) ; les routes `/api/*` sans
+  version sont dépréciées, à ne plus utiliser.
 
 ### Front
 - Les filtres vivent dans l'URL (query string) : une vue = un lien partageable.
@@ -105,7 +106,7 @@ claude mcp add ina-speech -- uv run --project api python mcp_server/server.py
 - Réutiliser les fonctions de `queries.py`, ne pas dupliquer le SQL.
 
 ### Git
-- Commits petits et fréquents, messages en français à l'impératif : `api: ajoute /api/ranking`.
+- Commits petits et fréquents, messages en français à l'impératif : `api: ajoute /api/v1/ranking`.
 - Préfixes : `api:`, `web:`, `data:`, `ci:`, `mcp:`, `docs:`.
 - Jamais de secret ni de CSV brut dans le repo.
 

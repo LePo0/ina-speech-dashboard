@@ -81,7 +81,7 @@ jobs:
         run: |
           curl --fail --silent http://localhost:8080/ | grep -q '<div id="root">'
           curl --fail --silent http://localhost:8080/api/health | grep -q '"ok"'
-          curl --fail --silent "http://localhost:8080/api/ranking?media=tv&year=2018" | grep -q '"channel_id"'
+          curl --fail --silent "http://localhost:8080/api/v1/ranking?media=tv&year=2018" | grep -q '"channel_id"'
 
       - name: Journaux en cas d'échec
         if: failure()
