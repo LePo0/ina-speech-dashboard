@@ -9,6 +9,7 @@ Vue d'ensemble du projet, données et choix techniques : [README racine](../READ
 npm install
 npm run dev        # http://localhost:5173 ; /api est relayé vers http://localhost:8000
 npm test           # vitest
+npm run e2e        # Playwright, contre la stack lancée (voir « Tests de bout en bout »)
 npm run lint       # eslint
 npm run build      # tsc -b (types) + vite build -> dist/
 ```
@@ -63,3 +64,21 @@ ECharts est importé à la carte (`echarts.ts`) : un module non enregistré (`da
 | `src/api/client.test.ts` | Construction des URL, messages d'erreur FastAPI |
 | `src/components/ChartState.test.tsx` | Les trois états et l'attente sans chaîne choisie |
 | `src/charts/options.test.ts` | Années / mois manquants à `null`, points fragiles, rendu SVG |
+| `src/export/csv.test.ts` | Échappement CSV, exports des trois graphiques |
+
+### Tests de bout en bout (Playwright)
+
+`e2e/dashboard.spec.ts`, dans Chromium, contre la vraie stack (front, API, données) :
+chargement des trois graphiques, filtre reflété dans l'URL et annulé par « précédent », lien
+partagé restauré, drill-down depuis le classement, export CSV, état d'erreur avec API simulée
+en panne puis « Réessayer ».
+
+```bash
+npx playwright install chromium           # une fois
+docker compose up --build -d --wait       # depuis la racine : stack sur http://localhost:8080
+npm run e2e
+E2E_BASE_URL=http://localhost:5173 npm run e2e   # ou contre le serveur de dev
+```
+
+En CI, le job Docker les lance contre la stack qu'il vient de démarrer ; le rapport et les traces
+sont gardés en artefact en cas d'échec.

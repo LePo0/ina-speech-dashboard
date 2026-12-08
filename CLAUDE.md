@@ -32,7 +32,8 @@ En cas de doute sur la catégorie d'un fichier : demander avant d'écrire. -->
 ## Stack
 
 - **API** : Python 3.12, FastAPI, DuckDB, Pydantic v2, pytest, ruff, gestion des dépendances avec `uv`
-- **Front** : Vite, React, TypeScript, ECharts (`echarts-for-react`), TanStack Query, vitest, eslint
+- **Front** : Vite, React, TypeScript, ECharts (`echarts-for-react`), TanStack Query, vitest, eslint,
+  Playwright (E2E)
 - **Données** : CSV brut → Parquet agrégé via `scripts/build_data.py`
 - **MCP** : SDK Python `mcp` 2.x (`MCPServer`, ex-`FastMCP`, transport stdio), lecture seule ;
   refus levés en `ToolError` (seule exception dont le message parvient au modèle)
@@ -71,6 +72,7 @@ npm run dev                              # http://localhost:5173
 npm run lint && npx tsc --noEmit
 npx vitest run
 npm run build
+npm run e2e                              # Playwright, stack sur :8080 (docker compose)
 
 # Tout en local
 docker compose up --build

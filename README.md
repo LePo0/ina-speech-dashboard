@@ -210,6 +210,13 @@ appel suivant prend 30 à 60 secondes, le temps de redémarrer le conteneur.
   en dépréciées, car front et API se déploient séparément. En-tête `Server-Timing` et une ligne de
   log par requête avec sa durée.
 
+- **E2E Playwright contre la stack Docker** : le job CI qui démarre déjà le compose lance aussi
+  les tests de bout en bout, donc nginx, l'API et les vraies données sont dans la boucle. Chromium
+  seul (une application interne n'a pas besoin de la matrice des navigateurs). Les graphiques
+  sont des canvas : le drill-down se teste par un clic aux coordonnées de la première barre,
+  réessayé tant que l'animation d'entrée n'est pas finie. L'état d'erreur se teste en simulant
+  une API en panne (`page.route`).
+
 ## Prochaines étapes
 
 - Retirer les routes `/api/<endpoint>` dépréciées une fois le front en `/api/v1` déployé.
