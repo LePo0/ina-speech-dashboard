@@ -4,3 +4,7 @@ dist
 .env.*
 !.env.example
 *.md
+e2e
+playwright.config.ts
+test-results
+playwright-report
