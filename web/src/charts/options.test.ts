@@ -13,6 +13,7 @@ import {
   periodLabel,
   timeseriesOption,
 } from './options'
+import { PALETTES } from '../theme/palette'
 
 echarts.use([SVGRenderer])
 
@@ -173,9 +174,17 @@ describe('rankingOption', () => {
     })
   })
 
-  it('colore public et privé différemment', () => {
-    const data = bars.data as { itemStyle: { color: string } }[]
+  it('distingue public et privé par la couleur et par des hachures', () => {
+    const data = bars.data as { itemStyle: { color: string; decal?: unknown } }[]
     expect(data[0].itemStyle.color).not.toBe(data[1].itemStyle.color)
+    expect(data[0].itemStyle.decal).toBeDefined() // France 2, public
+    expect(data[1].itemStyle.decal).toBeUndefined() // TF1, privé
+  })
+
+  it('prend les couleurs du thème sombre', () => {
+    const [darkBars] = seriesList(rankingOption(RANKING, PALETTES.dark))
+    const data = darkBars.data as { itemStyle: { color: string } }[]
+    expect(data[0].itemStyle.color).toBe(PALETTES.dark.public)
   })
 
   it('est dessinée par ECharts avec les parts en étiquette', () => {

@@ -1,20 +1,25 @@
-// Enveloppe commune : ECharts allégé (echarts.ts), taille fixe, exports CSV / PNG
-// et clic sur un élément (drill-down).
+// Enveloppe commune : ECharts allégé (echarts.ts) au thème courant, exports CSV / PNG,
+// clic sur un élément (drill-down) et tableau des données en alternative textuelle.
 
 import ReactEChartsCore from 'echarts-for-react/lib/core'
 import { useMemo, useRef } from 'react'
 import { downloadDataUrl, downloadFile } from '../export/csv'
+import { PALETTES } from '../theme/palette'
+import { useTheme } from '../theme/useTheme'
+import type { DataTableModel } from './dataTables'
 import { echarts, type EChartsOption } from './echarts'
 
 interface EChartProps {
   option: EChartsOption
   height?: number
-  /** Texte lu par les lecteurs d'écran à la place du canvas */
+  /** Résumé lu par les lecteurs d'écran à la place du canvas */
   label: string
   /** Nom des fichiers exportés, sans extension (ex. « classement-tv-2018 ») */
   exportName: string
   /** Données du graphique au format CSV, générées à la demande */
   toCsv: () => string
+  /** Les données du graphique en tableau (alternative textuelle détaillée) */
+  table: DataTableModel
   /** Clic sur un élément de la première série, par son index dans les données */
   onItemClick?: (dataIndex: number) => void
 }
@@ -24,10 +29,26 @@ interface ClickParams {
   dataIndex: number
 }
 
-export function EChart({ option, height = 360, label, exportName, toCsv, onItemClick }: EChartProps) {
-  const chartRef = useRef<ReactEChartsCore>(null)
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  // Objet stable : echarts-for-react ne rebranche les événements que s'il change.
+export function EChart({
+  option,
+  height = 360,
+  label,
+  exportName,
+  toCsv,
+  table,
+  onItemClick,
+}: EChartProps) {
+  const chartRef = useRef<ReactEChartsCore>(null)
+  const [theme] = useTheme()
+
+  // Mouvements réduits demandés par le système : pas d'animation d'entrée ni de transition.
+  const finalOption = useMemo(
+    () => (prefersReducedMotion() ? { ...option, animation: false } : option),
+    [option],
+  )
+
   const onEvents = useMemo(
     () =>
       onItemClick
@@ -43,8 +64,12 @@ export function EChart({ option, height = 360, label, exportName, toCsv, onItemC
   const exportPng = () => {
     const instance = chartRef.current?.getEchartsInstance()
     if (!instance) return
-    // Fond blanc explicite (sinon transparent) et double résolution pour les écrans denses.
-    const url = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' })
+    // Fond du thème (le canvas est transparent) et double résolution pour les écrans denses.
+    const url = instance.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: PALETTES[theme].card,
+    })
     downloadDataUrl(`${exportName}.png`, url)
   }
 
@@ -70,15 +95,46 @@ export function EChart({ option, height = 360, label, exportName, toCsv, onItemC
       </div>
       <div role="img" aria-label={label}>
         <ReactEChartsCore
+          // Changer de thème recrée l'instance ECharts : la clé force le remontage.
+          key={theme}
           ref={chartRef}
           echarts={echarts}
-          option={option}
+          option={finalOption}
+          theme={theme}
           // notMerge : quand les chaînes changent, les anciennes séries disparaissent.
           notMerge
           onEvents={onEvents}
           style={{ height, width: '100%' }}
         />
       </div>
+      <details className="chart-table">
+        <summary>Voir les données en tableau</summary>
+        {/* Zone défilante : focusable pour défiler au clavier (WCAG 2.1.1). */}
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={`Données : ${label}`}>
+          <table>
+            <caption className="visually-hidden">{label}</caption>
+            <thead>
+              <tr>
+                {table.columns.map((column) => (
+                  <th key={column} scope="col">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row) => (
+                <tr key={row[0]}>
+                  <th scope="row">{row[0]}</th>
+                  {row.slice(1).map((cell, index) => (
+                    <td key={table.columns[index + 1]}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   )
 }

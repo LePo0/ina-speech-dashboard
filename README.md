@@ -217,8 +217,20 @@ appel suivant prend 30 à 60 secondes, le temps de redémarrer le conteneur.
   réessayé tant que l'animation d'entrée n'est pas finie. L'état d'erreur se teste en simulant
   une API en panne (`page.route`).
 
+- **Accessibilité (WCAG 2.1 AA / RGAA) et thèmes** : sous chaque graphique, un tableau des mêmes
+  données (alternative textuelle détaillée d'un canvas) ; public / privé distingués aussi par des
+  hachures ; contrastes calculés pour les deux thèmes (texte ≥ 4,5:1, barres, courbes et bordures
+  de contrôles ≥ 3:1) ; lien d'évitement, focus visible, animations coupées si le système demande
+  moins de mouvement. Thème sombre selon le système, bouton pour forcer, choix mémorisé dans le
+  navigateur et pas dans l'URL (préférence, pas vue). Une palette TypeScript unique alimente les
+  variables CSS et deux thèmes ECharts enregistrés. Un audit axe-core tourne en E2E dans les deux
+  thèmes ; il a trouvé un `<select>` sans nom accessible, corrigé. Un audit automatique ne couvre
+  qu'une partie des critères : pas de test manuel au lecteur d'écran à ce stade.
+
 ## Prochaines étapes
 
+- Drill-down au clavier : un bouton « Comparer » par ligne du tableau du classement (le clic sur
+  le canvas n'est accessible qu'à la souris ; les cases à cocher des filtres font la même chose).
 - Retirer les routes `/api/<endpoint>` dépréciées une fois le front en `/api/v1` déployé.
 - Exploiter `week_day`, `civil_holyday` et `school_holiday_zones` (écartées du Parquet) : part de
   parole féminine selon le jour de la semaine, les jours fériés et les vacances scolaires.

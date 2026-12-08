@@ -100,8 +100,13 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
       </fieldset>
 
       <fieldset>
-        <legend>Année du classement</legend>
-        <select value={filters.year} onChange={(e) => onChange({ year: Number(e.target.value) })}>
+        <legend id={`${id}-ranking-year`}>Année du classement</legend>
+        {/* La légende d'un fieldset ne nomme pas le select : lien explicite (WCAG 4.1.2). */}
+        <select
+          aria-labelledby={`${id}-ranking-year`}
+          value={filters.year}
+          onChange={(e) => onChange({ year: Number(e.target.value) })}
+        >
           {years.map((y) => (
             <option key={y}>{y}</option>
           ))}
