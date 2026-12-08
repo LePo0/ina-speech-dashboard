@@ -194,6 +194,12 @@ appel suivant prend 30 à 60 secondes, le temps de redémarrer le conteneur.
   chaque push). Deux origines en production, d'où `VITE_API_URL` et `FRONT_ORIGIN` ; le compose
   local garde la même origine grâce à nginx.
 
+- **Drill-down et exports sans nouvel endpoint** : un clic sur une barre du classement ajoute la
+  chaîne aux courbes (la plus ancienne sort au-delà de 5, pour que le clic ait toujours un effet).
+  Chaque graphique exporte ses données déjà chargées en CSV (RFC 4180, BOM UTF-8 pour Excel,
+  parts entre 0 et 1 non arrondies) et son rendu en PNG (`getDataURL` d'ECharts, résolution
+  doublée).
+
 ## Prochaines étapes
 
 - Exploiter `week_day`, `civil_holyday` et `school_holiday_zones` (écartées du Parquet) : part de
