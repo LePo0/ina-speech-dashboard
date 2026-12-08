@@ -10,6 +10,7 @@ Une connexion unique est ouverte au démarrage ; chaque requête utilise son pro
 son threadpool.
 """
 
+import hashlib
 import os
 import tempfile
 from collections.abc import Iterator
@@ -27,6 +28,7 @@ TABLES = {
 
 _con: duckdb.DuckDBPyConnection | None = None
 _tmp_dir: tempfile.TemporaryDirectory | None = None
+_data_version: str | None = None
 
 
 def data_dir() -> Path:
@@ -47,15 +49,25 @@ def _build_database(db_path: Path, source_dir: Path) -> None:
             con.read_parquet(str(parquet)).create(table)
 
 
+def _hash_files(source_dir: Path) -> str:
+    """Empreinte courte du contenu des Parquet : change dès que les données changent."""
+    digest = hashlib.sha256()
+    for filename in sorted(TABLES.values()):
+        digest.update((source_dir / filename).read_bytes())
+    return digest.hexdigest()[:16]
+
+
 def open_db(source_dir: Path | None = None) -> duckdb.DuckDBPyConnection:
     """Ouvre la connexion partagée. À appeler une fois, dans le lifespan de FastAPI."""
-    global _con, _tmp_dir
+    global _con, _tmp_dir, _data_version
     if _con is not None:
         return _con
 
+    source_dir = source_dir or data_dir()
     _tmp_dir = tempfile.TemporaryDirectory(prefix="ina-speech-")
     db_path = Path(_tmp_dir.name) / "speech.duckdb"
-    _build_database(db_path, source_dir or data_dir())
+    _build_database(db_path, source_dir)
+    _data_version = _hash_files(source_dir)
 
     _con = duckdb.connect(
         str(db_path),
@@ -67,13 +79,21 @@ def open_db(source_dir: Path | None = None) -> duckdb.DuckDBPyConnection:
 
 def close_db() -> None:
     """Ferme la connexion et supprime le fichier temporaire. À appeler à l'arrêt."""
-    global _con, _tmp_dir
+    global _con, _tmp_dir, _data_version
+    _data_version = None
     if _con is not None:
         _con.close()
         _con = None
     if _tmp_dir is not None:
         _tmp_dir.cleanup()
         _tmp_dir = None
+
+
+def data_version() -> str:
+    """Version des données chargées (empreinte des Parquet), base des ETag de l'API."""
+    if _data_version is None:
+        raise RuntimeError("Base non ouverte : open_db() doit être appelé au démarrage")
+    return _data_version
 
 
 def get_cursor() -> Iterator[duckdb.DuckDBPyConnection]:
