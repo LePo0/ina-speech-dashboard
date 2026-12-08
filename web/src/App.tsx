@@ -2,11 +2,16 @@ import { HourlyChart } from './charts/HourlyChart'
 import { RankingChart } from './charts/RankingChart'
 import { TimeseriesChart } from './charts/TimeseriesChart'
 import { FiltersPanel } from './components/FiltersPanel'
+import { addChannel } from './filters/urlState'
 import { useFilters } from './filters/useFilters'
 
 export default function App() {
   const [filters, setFilters] = useFilters()
   const mediaLabel = filters.media === 'tv' ? 'télévision' : 'radio'
+
+  // Drill-down : une barre du classement ajoute sa chaîne aux courbes comparées.
+  const selectChannel = (channelId: string) =>
+    setFilters({ channels: addChannel(filters.channels, channelId) })
 
   return (
     <div className="layout">
@@ -40,7 +45,8 @@ export default function App() {
 
         <section className="card">
           <h2>Classement des chaînes en {filters.year}</h2>
-          <RankingChart media={filters.media} year={filters.year} />
+          <p className="card-hint">Cliquez sur une chaîne pour l'ajouter à la comparaison.</p>
+          <RankingChart media={filters.media} year={filters.year} onSelectChannel={selectChannel} />
         </section>
 
         <section className="card">

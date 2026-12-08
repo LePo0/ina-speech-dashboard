@@ -88,3 +88,12 @@ export function serializeFilters(filters: Filters): string {
   if (filters.channels.length === 0) params.set('channels', '')
   return params.toString()
 }
+
+/**
+ * Ajoute une chaîne à la comparaison (drill-down depuis le classement). Déjà présente : rien ne
+ * change. Liste pleine : la plus ancienne sort, pour que le clic ait toujours un effet visible.
+ */
+export function addChannel(channels: readonly string[], channelId: string): string[] {
+  if (channels.includes(channelId)) return [...channels]
+  return [...channels, channelId].slice(-MAX_CHANNELS)
+}

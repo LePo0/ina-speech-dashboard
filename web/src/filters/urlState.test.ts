@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { defaultFilters, MAX_CHANNELS, parseFilters, serializeFilters } from './urlState'
+import {
+  addChannel,
+  defaultFilters,
+  MAX_CHANNELS,
+  parseFilters,
+  serializeFilters,
+} from './urlState'
 
 describe('parseFilters', () => {
   it('donne les défauts TV pour une URL vide', () => {
@@ -78,5 +84,19 @@ describe('serializeFilters', () => {
   it('produit des paramètres répétés pour les chaînes', () => {
     const search = serializeFilters({ ...defaultFilters('tv'), channels: ['tf1', 'france-2'] })
     expect(search).toContain('channels=tf1&channels=france-2')
+  })
+})
+
+describe('addChannel', () => {
+  it('ajoute une chaîne absente à la fin', () => {
+    expect(addChannel(['tf1'], 'm6')).toEqual(['tf1', 'm6'])
+  })
+
+  it('ne duplique pas une chaîne déjà comparée', () => {
+    expect(addChannel(['tf1', 'm6'], 'tf1')).toEqual(['tf1', 'm6'])
+  })
+
+  it('fait sortir la plus ancienne quand la liste est pleine', () => {
+    expect(addChannel(['a', 'b', 'c', 'd', 'e'], 'f')).toEqual(['b', 'c', 'd', 'e', 'f'])
   })
 })
